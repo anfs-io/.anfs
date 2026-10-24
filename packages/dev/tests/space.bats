@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # anfs-dev's space.yml as anfsd reads it (agents/02b, 04): the two dispatch rules, their land:
-# and verify:, the approvals: and the prompt, through `anfsd rules` and `anfsd match` (anfsd's one
+# and verify:, the approvals:, the prompt, and (06b) coordinator: claude beside runs that still
+# load no settings file, through `anfsd rules` and `anfsd match` (anfsd's one
 # parser), never a run. The anfsd is built from
 # the runtime beside this checkout (a job's layout: ~/work/<job>/{anfs-dev,runtime}), or $ANFSD;
 # skipped when neither is there. claude, anfs-work and anfs are stubs on a PATH of their own:
@@ -64,4 +65,11 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$(yq -p json -r '[.[] | .result] | join(" ")' <<< "$output")" = "no match no match" ]
   # nothing written in the temp HOME
   [ ! -e "$T/home/.local/state/anfsd" ]
+}
+
+@test "coordinator: claude (06b), and a dispatched claude still loads no settings file" {
+  [ "$(yq -r 'select(.coordinator != null) | .coordinator' "$SPACE")" = claude ]
+  anfsd match --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data package=core/pcm "$SPACE"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"command: claude -p "*" --setting-sources= --strict-mcp-config "* ]]
 }
