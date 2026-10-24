@@ -12,10 +12,16 @@ skills:
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
-# greps BACKLOG.md. Both rules are committed `enabled: false`: turning them on is the person's
-# decision (delete `enabled: false,` from both, commit, anfs src update anfs-dev, anfs bus
-# reload). `anfs agents match --type report.filed --space anfs-dev --subject r-1 --data to=file
-# --data package=core/pcm` shows what a report would start, starting nothing.
+# greps BACKLOG.md. `anfs agents match --type report.filed --space anfs-dev --subject r-1 --data
+# to=file --data package=core/pcm` shows what a report would start, starting nothing.
+#
+# Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
+# step of land: is an approval in `anfs inbox`: merge (a fast-forward of the job's branch into the
+# live source), then install (ppm install of the installed packages it changed); anfsd performs
+# what the person gives and closes the report after the install. Push stays by hand. approvals:
+# says who answers each step, and is in force only once the person accepts it at a terminal
+# (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
+approvals: {merge: person, install: person, push: person}
 access:
   - {path: ~/.local/share/anfs/sources, mode: read}
 agents:
@@ -23,7 +29,14 @@ agents:
 dispatch:
   - {name: fix-core-report, on: {type: report.filed, data: {to: file, package: "core/*"}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [core]},
-     prompt_file: prompts/report-filed.md, timeout: 2h}
+     prompt_file: prompts/report-filed.md, timeout: 2h,
+     land: [merge, install],
+     verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all]}
   - {name: fix-stack-report, on: {type: report.filed, data: {to: file, package: "stack/*"}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [stack]},
-     prompt_file: prompts/report-filed.md, timeout: 2h}
+     prompt_file: prompts/report-filed.md, timeout: 2h,
+     land: [merge, install],
+     # the reported package's suite (stack has one per package); the package is an argument, never shell text
+     verify: [anfs, work, run, "{{job}}", stack, --, sh, -c,
+              'p="${1#stack/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
+              sh, "{{data.package}}"]}
