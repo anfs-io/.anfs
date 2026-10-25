@@ -73,3 +73,11 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$status" -eq 0 ]
   [[ "$output" == *"command: claude -p "*" --setting-sources= --strict-mcp-config "* ]]
 }
+
+@test "outcomes: the prompt asks for the verdict line and the test runs' last lines" {
+  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data package=core/pcm "$SPACE"
+  [ "$status" -eq 0 ]
+  p=$(yq -p json -r '.[0].prompt' <<< "$output")
+  [[ "$p" == *'`VERDICT: already-fixed: <the commit that fixed it, its sha, and one line>`'* ]]
+  [[ "$p" == *'`N passed, N failed, N files, J at a time, Ns`'* ]]
+}
