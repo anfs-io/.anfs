@@ -51,3 +51,13 @@ dispatch:
      verify: [anfs, work, run, "{{job}}", stack, --, sh, -c,
               'p="${1#stack/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
               sh, "{{data.package}}"]}
+
+# The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time core's main
+# moves (a merge anfsd landed, or anfs src update pulled commits: source.updated), anfsd runs core's
+# whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
+# takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
+# CPU and latency budgets out (load-sensitive in the background). A failure files a report against
+# the first failing file's package, which fix-core-report picks up; the same tests failing again on
+# a later commit add a note to it. stack has no full-suite runner yet: not here.
+post_merge:
+  core: [packages/anfs/tests/all, --slow, --rerun, --no-timing]

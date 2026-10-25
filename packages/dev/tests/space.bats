@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # anfs-dev's space.yml as anfsd reads it (agents/02b, 04): the two dispatch rules, their land:
-# and verify:, the approvals:, the prompt, and (06b) coordinator: claude beside runs that still
+# and verify:, the approvals:, the prompt, post_merge: (core's suite after a merge), and (06b)
+# coordinator: claude beside runs that still
 # load no settings file, through `anfsd rules` and `anfsd match` (anfsd's one
 # parser), never a run. The anfsd is built from
 # the runtime beside this checkout (a job's layout: ~/work/<job>/{anfs-dev,runtime}), or $ANFSD;
@@ -80,4 +81,12 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   p=$(yq -p json -r '.[0].prompt' <<< "$output")
   [[ "$p" == *'`VERDICT: already-fixed: <the commit that fixed it, its sha, and one line>`'* ]]
   [[ "$p" == *'`N passed, N failed, N files, J at a time, Ns`'* ]]
+}
+
+@test "post_merge: core's full suite on main after a merge (--slow, --rerun, --no-timing); valid, and no stack entry" {
+  anfsd rules --json "$SPACE"
+  [ "$status" -eq 0 ]
+  [ "$(yq -p json -r '[.[] | .post_merge_error] | unique | join(",")' <<< "$output")" = "" ]
+  [ "$(yq -p json -r '.[0].post_merge.core | join(" ")' <<< "$output")" = "packages/anfs/tests/all --slow --rerun --no-timing" ]
+  [ "$(yq -p json -r '.[0].post_merge | keys | join(",")' <<< "$output")" = "core" ]
 }

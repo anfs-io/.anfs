@@ -16,7 +16,7 @@ about the tooling around it. It is a `user.list` source (`anfs src add`).
   build on core's base images with `from:` (core is lower priority, which is the way `from:`
   resolves).
 - `spaces/space.yml` — the `anfs-dev` space (`~/spaces/anfs-dev`): wsm clones `anfs-io/docs` into
-  it (`docs/`); its dispatch rules, approvals and coordinator.
+  it (`docs/`); its dispatch rules, approvals, coordinator and post_merge: (core's full suite on main after a merge).
 
 Moved from core (core 1066363) in plan `dev-source/01-move`.
 
