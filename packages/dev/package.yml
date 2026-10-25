@@ -1,5 +1,6 @@
 version: 0.1.18
 author: rjayroach
+description: For working on the toolkit itself, with anfs work, test machines and hooks
 depends:
   # builds anfsd (anfs-io/runtime's go/); stack/go
   - go
