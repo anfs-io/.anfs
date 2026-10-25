@@ -45,8 +45,9 @@ check_manifests() {
     git cat-file -e ":$yml" 2>/dev/null || continue
     [[ -n "$(git diff --cached --name-only --diff-filter=ACMR -- "$yml")" ]] || continue
     if [[ "$manifest" == package.yml ]]; then
-      git show ":$yml" | yq -e 'tag == "!!map" and ((.categories // []) | tag == "!!seq")' >/dev/null 2>&1 ||
-        bad="$bad"$'\n'"  $yml (a YAML map; categories, if present, a list)"
+      git show ":$yml" | yq -e 'tag == "!!map" and ((.categories // []) | tag == "!!seq") and
+          ((.description // "") | (tag == "!!str" and (test("\n") | not)))' >/dev/null 2>&1 ||
+        bad="$bad"$'\n'"  $yml (a YAML map; categories, if present, a list; description one line of text)"
     else
       git show ":$yml" | yq -e 'tag == "!!map"' >/dev/null 2>&1 || bad="$bad"$'\n'"  $yml (a YAML map)"
     fi

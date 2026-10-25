@@ -311,3 +311,21 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
   [ "$status" -ne 0 ]
   [[ "$output" == *"not a valid manifest"*"stacks/y/stack.yml (a YAML map)"* ]]
 }
+
+@test "pre-commit: a package's description is one line of text; a list or a block of lines fails" {
+  command -v yq >/dev/null || skip "no yq"
+  hookrepo
+  printf 'version: 0.1.0\ndescription: What p is for\ncategories: [pde]\n' > "$R/packages/p/package.yml"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m good
+  [ "$status" -eq 0 ]
+  printf 'version: 0.1.0\ndescription: [a, b]\n' > "$R/packages/p/package.yml"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m list
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"packages/p/package.yml (a YAML map; categories, if present, a list; description one line of text)"* ]]
+  printf 'version: 0.1.0\ndescription: |\n  one\n  two\n' > "$R/packages/p/package.yml"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m block
+  [ "$status" -ne 0 ]
+}

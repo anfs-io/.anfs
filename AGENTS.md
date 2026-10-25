@@ -35,7 +35,7 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 
 It then refuses the commit if any resource directory would be left without its manifest (one
 deleted on its own, or a resource that predates the hook), or with one that is not a YAML map
-(`package.yml`: with `categories`, if present, a list; checked when `yq` is installed). A
+(`package.yml`: with `categories`, if present, a list, and `description`, if present, one line of text; checked when `yq` is installed). A
 manifest without a `version:` gets `0.1.0`. Files in no resource (`containers/README.md`,
 `machines/profiles.yml`) are left alone. The table is `META_KINDS` in `lib/package-meta.sh`: a
 new kind is one line. The files live in the package at
