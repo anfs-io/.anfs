@@ -45,8 +45,9 @@ cli_cmd help "Show this help, or a command's" --arg "[command...]"
 
 cli_help_epilogue() {
   cat <<'EOF'
-The hooks bump a package's patch version when a commit touches it. Hooks are not carried by git
-clone, so install is re-run after 'anfs src add'.
+pre-commit keeps every resource's manifest; pre-push bumps the patch version of each resource a
+push changes, commits it and refuses the push: push again. Hooks are not carried by git clone, so
+install is re-run after 'anfs src add'.
 EOF
 }
 

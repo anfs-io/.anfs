@@ -170,8 +170,7 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 
 ## Git Hooks
 
-`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows, which bump a
-package's patch version whenever a commit touches it.
+`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows: `pre-commit` keeps every resource's manifest in place, and `pre-push` bumps the patch version of each resource a push changes.
 
 This is an install step rather than repo content because **git does not carry hooks through a
 clone** — a hook committed to a repository does nothing for whoever clones it. So the hook files
@@ -183,11 +182,7 @@ The setting is always written per repo, never globally. A global `core.hooksPath
 repository on the machine *and* suppresses each one's own `.git/hooks`, which would silently
 disable husky, lefthook or overcommit in unrelated projects.
 
-The version bump happens **once per unpushed series**: the hook compares the working version
-against the version at the push base, and only bumps when they match. A run of commits before one
-push bumps once, `--amend` does not bump again, and a version you set by hand is left alone. A repo
-with nothing pushed yet gets no bumps at all, so a new package sits at `0.1.0` until its first
-push.
+The version bump happens **at push time**: `pre-push` bumps each resource changed since what the remote has, unless its version was raised already, commits the bumps as one `versions: ...` commit and refuses the push with `bumped: push again`. Push again and it goes, bump included. A rebase or an amend needs nothing by hand, and `git push --no-verify` skips it. The details are in anfs-dev's AGENTS.md, "Git Hooks".
 
 Because hooks are wired per repo, `anfs hooks install` has to be re-run after `anfs src add` — this
 package's install hook cannot know about a repo you add later.

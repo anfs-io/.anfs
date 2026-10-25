@@ -22,9 +22,7 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 
 ## Git Hooks
 
-`anfs-dev/dev` ships a `pre-commit` hook that bumps a resource's patch version when a commit
-touches it, and creates the manifest of a resource that has none. A resource is a directory with
-a manifest named for its kind:
+`anfs-dev/dev` ships two git hooks: `pre-commit` creates the manifest of a resource that has none and checks them all, and `pre-push` bumps the patch version of each resource a push changes. A resource is a directory with a manifest named for its kind:
 
 | Directory | Manifest |
 |-----------|----------|
@@ -74,14 +72,12 @@ How it is wired, and why:
 - A `core.hooksPath` pointing at a missing directory is harmless — git finds no hooks and commits
   normally — so a leftover setting can never block a commit.
 
-The bump rule is **once per unpushed series**: the hook compares the working version against the
-version at the push base (`@{upstream}`, else `origin/HEAD`/`main`/`master`) and only bumps when
-they match. So a run of commits before one push bumps once, `git commit --amend` doesn't bump
-again, and a version you set by hand is respected. A repo with nothing pushed yet has had zero
-pushes, so it gets zero bumps: a new resource settles at `0.1.0` and stays until its first push.
-A version that isn't `N.N.N` is left alone rather than mangled.
+The bump happens **at push time**, once per push. For each branch pushed, `pre-push` takes the range from the remote's ref to the pushed commit (a new branch: from where it meets the remote's `HEAD`, else `main`/`master`) and bumps the patch level of each resource with a file changed in it whose version is still the one the remote has. A resource new in the range, a version already raised in it (by hand, or by the last bump), and one that isn't `N.N.N` are left alone; a repo that tracks nothing of the remote gets no bumps, so a new resource goes out at `0.1.0`.
+The bumps are one commit on HEAD, `versions: <resource> <version>, ...` (a package by its name, the rest by their path), and the hook then **refuses the push** with `bumped: push again`; the same command pushes again with the bump in it. Refusing rather than pushing from inside the hook keeps git's own push the only one, so its output and exit status mean what they say.
+Only a push of HEAD is bumped: another branch that needs one is refused, to be pushed from where it is checked out. A manifest with changes of its own is refused too (commit or stash it). Other staged and unstaged work stays as it is: the commit takes only the manifests. `git push --no-verify` skips the hook.
+Because the range is what the remote has, a rebase, an amend or main pushed before a job's branch was rebased onto it needs nothing by hand: the next push compares against the remote as it is.
 
-`lib/package-meta.sh` next to the hook is deliberately standalone — it uses `sed` rather than
+`lib/package-meta.sh` next to the hooks is deliberately standalone — it uses `sed` rather than
 `yq` so a hook never depends on ppm's environment, and it stays out of `~/.local/lib/ppm/`
 because its `meta_*` names would share a namespace with `packages.sh`'s.
 
