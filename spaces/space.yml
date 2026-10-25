@@ -40,7 +40,9 @@ dispatch:
      as: maintainer, job: {name: "fix-{{subject}}", repos: [core]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
      land: [merge, install],
-     verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all]}
+     # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
+     # once more alone; the timing tests are left out under anfsd (ANFS_RUN)
+     verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all, --changed, main, --rerun]}
   - {name: fix-stack-report, on: {type: report.filed, data: {to: file, package: "stack/*"}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [stack]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
