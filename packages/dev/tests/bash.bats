@@ -5,19 +5,19 @@
 
 @test "every entry point sources the floor before anything else of lib/anfs" {
   local dev="$BATS_TEST_DIRNAME/.." f first n=0
-  for f in "$dev"/home/.local/bin/* "$dev"/home/.config/git/ppm-hooks/pre-commit; do
+  for f in "$dev"/home/.local/bin/* "$dev"/home/.config/git/ppm-hooks/pre-*; do
     [[ -f "$f" ]] || continue
     n=$((n + 1))
     first=$(grep -n 'lib/anfs/\|\$ANFS_LIB/' "$f" | grep 'source ' | head -1)
     [[ "$first" == *bash.sh* ]] || { echo "$f: first lib/anfs source is: $first"; return 1; }
   done
-  # anfs-hooks, anfs-work and the hook
-  (( n >= 3 ))
+  # anfs-hooks, anfs-work and the two hooks
+  (( n >= 4 ))
 }
 
 @test "every entry point parses" {
   local f
-  for f in "$BATS_TEST_DIRNAME"/../home/.local/bin/*; do
+  for f in "$BATS_TEST_DIRNAME"/../home/.local/bin/* "$BATS_TEST_DIRNAME"/../home/.config/git/ppm-hooks/pre-*; do
     bash -n "$f" || { echo "$f does not parse"; return 1; }
   done
 }
