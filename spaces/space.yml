@@ -26,8 +26,9 @@ approvals: {merge: person, install: person, push: person}
 # The interactive coordinator (agents/06): the first Claude Code session started at this space's
 # root (`wsm cd anfs-dev`) holds the space's coordinator role and is woken by its events, the
 # default wake set (reports filed, runs that end or wait on the person, unhandled work, approvals
-# requested); other sessions in the space name it, and take over when it is gone. `wsm install`
-# writes the hooks into the space's .claude/settings.json (wsm's own; anything else there stays).
+# requested); other sessions in the space name it, and take over when it is gone. The hooks are
+# in the user scope, ~/.claude/settings.json, the same for every space (core/wsm's install writes
+# them; anything else there stays); `wsm install` records this space's policy.
 # Dispatched runs never coordinate: they load no settings file.
 coordinator: claude
 access:

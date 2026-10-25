@@ -15,7 +15,8 @@ about the tooling around it. It is a `user.list` source (`anfs src add`).
   is its image, and `machines/images/anfs-dev` a Debian image with the toolkit installed. Both
   build on core's base images with `from:` (core is lower priority, which is the way `from:`
   resolves).
-- `spaces/space.yml` — the docs space (`anfs-io/docs`), cloned by wsm.
+- `spaces/space.yml` — the `anfs-dev` space (`~/spaces/anfs-dev`): wsm clones `anfs-io/docs` into
+  it (`docs/`); its dispatch rules, approvals and coordinator.
 
 Moved from core (core 1066363) in plan `dev-source/01-move`.
 
