@@ -41,8 +41,8 @@ dispatch:
      prompt_file: prompts/report-filed.md, timeout: 2h,
      land: [merge, install],
      # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
-     # once more alone; the timing tests are left out under anfsd (ANFS_RUN)
-     verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all, --changed, main, --rerun]}
+     # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
+     verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
   - {name: fix-stack-report, on: {type: report.filed, data: {to: file, package: "stack/*"}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [stack]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
