@@ -14,6 +14,7 @@ setup() {
   grep -v ' core$' "$HOME/.config/anfs/user.list" > "$T/u" && mv "$T/u" "$HOME/.config/anfs/user.list"
   HOOKDIR="$XDG_CONFIG_HOME/git/ppm-hooks"
   mkdir -p "$HOOKDIR"
+  export GIT_CONFIG_GLOBAL="$HOME/.gitconfig" XDG_RUNTIME_DIR="$T/run" ANFSD_STATE_HOME="$T/anfsd"
 }
 
 hooks() { "$HOOKS" "$@"; }
@@ -91,9 +92,9 @@ devsource() {
   [ -z "$(hookspath mine)" ]
 }
 
-# --- the pre-commit hook: every resource's manifest ----------------------------------------
+# --- the hooks: every resource's manifest, and its version bumped at push time --------------
 # A clone of a bare repo with one push, and its core.hooksPath at this checkout's hooks (never
-# the stowed ones): the commits below run the hook as a person's would.
+# the stowed ones): the commits and pushes below run the hooks as a person's would.
 
 PRECOMMIT_DIR() { echo "$DEV/home/.config/git/ppm-hooks"; }
 
@@ -123,33 +124,128 @@ hookrepo() {
 version_of() { sed -n 's/^version: *//p' "$R/$1"; }
 in_head() { git -C "$R" show "HEAD:$1" | sed -n 's/^version: *//p'; }
 
-@test "pre-commit: a change in containers/x, stacks/y and machines/images/z bumps that manifest, once per push" {
+in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p'; }
+
+@test "pre-commit: a change to a resource leaves its version alone" {
   hookrepo
   echo a >> "$R/containers/x/compose.yml"
-  echo b >> "$R/stacks/y/README.md"
-  mkdir -p "$R/machines/images/z/provision"; echo c > "$R/machines/images/z/provision/10.sh"
+  echo x > "$R/packages/p/README.md"
   git -C "$R" add -A
   run git -C "$R" commit -q -m change
   [ "$status" -eq 0 ]
-  [ "$(in_head containers/x/container.yml)" = 0.1.1 ]
-  [ "$(in_head stacks/y/stack.yml)" = 0.1.1 ]
-  [ "$(in_head machines/images/z/image.yml)" = 0.1.1 ]
+  [ -z "$output" ]
+  [ "$(in_head containers/x/container.yml)" = 0.1.0 ]
   [ "$(in_head packages/p/package.yml)" = 0.1.0 ]
-  [[ "$output" == *"containers/x — bumped to 0.1.1"* ]]
-  # Not pushed since: the next commit leaves them alone
-  echo d >> "$R/containers/x/compose.yml"
-  git -C "$R" add -A
-  run git -C "$R" commit -q -m again
-  [ "$(in_head containers/x/container.yml)" = 0.1.1 ]
-  [[ "$output" == *"already 0.1.1 since 0.1.0 was pushed"* ]]
 }
 
-@test "pre-commit: packages are bumped as before" {
+@test "pre-push: bumps what the push changes in one commit, refuses, and the next push takes it" {
   hookrepo
+  echo a >> "$R/containers/x/compose.yml"
+  mkdir -p "$R/machines/images/z/provision"; echo c > "$R/machines/images/z/provision/10.sh"
+  git -C "$R" add -A; git -C "$R" commit -q -m one
   echo x > "$R/packages/p/README.md"
-  git -C "$R" add -A
-  git -C "$R" commit -q -m pkg
-  [ "$(in_head packages/p/package.yml)" = 0.1.1 ]
+  git -C "$R" add -A; git -C "$R" commit -q -m two
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"containers/x — bumped to 0.1.1"* ]]
+  [[ "$output" == *"error: bumped: push again"* ]]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: containers/x 0.1.1, machines/images/z 0.1.1, p 0.1.1" ]
+  [ "$(in_head stacks/y/stack.yml)" = 0.1.0 ]
+  [ "$(in_remote containers/x/container.yml)" = 0.1.0 ]     # nothing went
+  [ -z "$(git -C "$R" status --porcelain)" ]
+  run git -C "$R" push -q origin main
+  [ "$status" -eq 0 ]
+  [ "$(in_remote containers/x/container.yml)" = 0.1.1 ]
+  [ "$(in_remote packages/p/package.yml)" = 0.1.1 ]
+  [ "$(git -C "$R" rev-parse HEAD)" = "$(git -C "$T/bare/r.git" rev-parse main)" ]
+}
+
+@test "pre-push: a version raised in the range, a new resource and files in no resource push as they are" {
+  hookrepo
+  echo a >> "$R/containers/x/compose.yml"
+  echo 'version: 0.2.0' > "$R/containers/x/container.yml"
+  mkdir -p "$R/packages/new"; echo 'version: 0.1.0' > "$R/packages/new/package.yml"
+  echo more >> "$R/containers/README.md"
+  echo 'x: {}' >> "$R/machines/profiles.yml"
+  git -C "$R" add -A; git -C "$R" commit -q -m mixed
+  run git -C "$R" push -q origin main
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$(in_remote containers/x/container.yml)" = 0.2.0 ]
+  [ "$(in_remote packages/new/package.yml)" = 0.1.0 ]
+}
+
+@test "pre-push: other staged and unstaged work stays out of the bump commit" {
+  hookrepo
+  echo a >> "$R/stacks/y/README.md"
+  git -C "$R" add -A; git -C "$R" commit -q -m y
+  echo staged >> "$R/containers/x/compose.yml"; git -C "$R" add containers/x/compose.yml
+  echo loose >> "$R/machines/profiles.yml"
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$R" show --name-only --format= HEAD)" = stacks/y/stack.yml ]
+  [ "$(git -C "$R" diff --cached --name-only)" = containers/x/compose.yml ]
+  [ "$(git -C "$R" diff --name-only)" = machines/profiles.yml ]
+}
+
+@test "pre-push: a manifest with changes of its own is refused, nothing committed" {
+  hookrepo
+  echo a >> "$R/stacks/y/README.md"
+  git -C "$R" add -A; git -C "$R" commit -q -m y
+  echo 'description: y' >> "$R/stacks/y/stack.yml"
+  before=$(git -C "$R" rev-parse HEAD)
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"commit or stash them"*"stacks/y/stack.yml"* ]]
+  [ "$(git -C "$R" rev-parse HEAD)" = "$before" ]
+  [ "$(in_remote stacks/y/stack.yml)" = 0.1.0 ]
+  # --no-verify skips it
+  run git -C "$R" push -q --no-verify origin main
+  [ "$status" -eq 0 ]
+}
+
+@test "pre-push: a new branch counts from the remote's main; a branch not checked out is refused" {
+  hookrepo
+  git -C "$R" fetch -q origin; git -C "$R" remote set-head origin main
+  git -C "$R" checkout -q -b feat
+  echo a >> "$R/stacks/y/README.md"
+  git -C "$R" add -A; git -C "$R" commit -q -m y
+  git -C "$R" checkout -q main
+  run git -C "$R" push -q origin feat
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"check each out and push it from there"*"feat: stacks/y"* ]]
+  [ "$(git -C "$R" rev-parse main)" = "$(git -C "$T/bare/r.git" rev-parse main)" ]
+  git -C "$R" checkout -q feat
+  run git -C "$R" push -q origin feat
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: stacks/y 0.1.1" ]
+  run git -C "$R" push -q origin feat
+  [ "$status" -eq 0 ]
+  # a tag and a delete are never bumped
+  git -C "$R" tag t1 HEAD~1
+  run git -C "$R" push -q origin t1 :feat
+  [ "$status" -eq 0 ]
+}
+
+@test "pre-push: main pushed with a bump before a rebase: the rebased work is bumped again" {
+  hookrepo
+  # another clone changes y and pushes it, bumped
+  git clone -q "file://$T/bare/r.git" "$T/r2"
+  git -C "$T/r2" config core.hooksPath "$(PRECOMMIT_DIR)"
+  echo other >> "$T/r2/stacks/y/README.md"
+  git -C "$T/r2" add -A; git -C "$T/r2" commit -q -m other
+  git -C "$T/r2" push -q origin main 2>/dev/null || true
+  git -C "$T/r2" push -q origin main
+  [ "$(in_remote stacks/y/stack.yml)" = 0.1.1 ]
+  # here: a change to y, rebased onto that
+  echo mine > "$R/stacks/y/notes"
+  git -C "$R" add -A; git -C "$R" commit -q -m mine
+  git -C "$R" pull -q --rebase origin main
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [ "$(in_head stacks/y/stack.yml)" = 0.1.2 ]
+  git -C "$R" push -q origin main
+  [ "$(in_remote stacks/y/stack.yml)" = 0.1.2 ]
 }
 
 @test "pre-commit: a manifest deleted on its own fails the commit" {

@@ -105,14 +105,17 @@ meta_bootstrap() {
   echo "version: 0.1.0" > "$meta_file"
 }
 
-# The commit the next push would build on: this branch's upstream, else the remote's default
-# branch. Echoes nothing when the repo has no remote tracking at all, which the caller reads as
-# "nothing has been pushed from here yet".
+# What a push to a new branch on <remote> builds on: where <sha> meets the remote's default
+# branch (<remote>/HEAD, else main, else master). Echoes nothing when the repo tracks none of
+# them (nothing pushed from here yet, or a URL for a remote), which the caller reads as
+# "nothing to compare against".
+# Usage: meta_push_base <remote> <sha>
 meta_push_base() {
-  local ref
-  for ref in '@{upstream}' origin/HEAD origin/main origin/master; do
+  local remote="$1" sha="$2" ref
+  for ref in HEAD main master; do
+    ref="refs/remotes/$remote/$ref"
     if git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null 2>&1; then
-      echo "$ref"
+      git merge-base "$ref" "$sha" 2>/dev/null || true
       return 0
     fi
   done
@@ -125,4 +128,20 @@ meta_version_at() {
   local ref="$1" path="$2" yml
   yml=$(git show "${ref}:${path}" 2>/dev/null) || return 0
   printf '%s\n' "$yml" | sed -n 's/^version: *//p' | head -n 1
+}
+
+# The resources a push from <base> to <tip> has to bump, one "<dir> <manifest>" per line: those
+# with a file changed in the range whose version at <tip> is the one at <base> (N.N.N). One new
+# in the range, deleted in it, without a version, or raised already (by hand, or by an earlier
+# bump) is left alone.
+# Usage: meta_due <base> <tip>
+meta_due() {
+  local base="$1" tip="$2" dir manifest was now
+  git diff --no-renames --name-only "$base" "$tip" | meta_resources | while read -r dir manifest; do
+    now=$(meta_version_at "$tip" "$dir/$manifest")
+    [[ "$now" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+    was=$(meta_version_at "$base" "$dir/$manifest")
+    [[ "$was" == "$now" ]] || continue
+    echo "$dir $manifest"
+  done
 }

@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# pre-push hook for anfs source repos: bump the patch version of every resource the push changes,
+# as one commit, and refuse the push so the person pushes again with it.
+#
+# For each branch pushed, the range is the remote's ref to the pushed commit (a new branch: from
+# where it meets the remote's default branch). A resource with a file changed in that range whose
+# version is still the one the remote has gets its patch level bumped (lib/package-meta.sh,
+# meta_due). One new in the range, raised already (by hand, or by the last refused push), or not
+# N.N.N is left alone. A repo that tracks nothing of the remote yet gets no bumps.
+#
+# The bumps are one commit on HEAD, "versions: <resource> <version>, ...", and the push stops with
+# "bumped: push again": the same command then pushes the bump too, and nothing else changes. Only
+# a push of HEAD can be bumped; another branch that needs it is refused, to be pushed from where it
+# is checked out. A manifest with changes of its own is refused too (commit or stash it first).
+# `git push --no-verify` skips all of this.
+#
+# Wired up by `anfs hooks install` (anfs-dev/dev), with the pre-commit hook beside it.
+set -euo pipefail
+# The bash floor: git starts this with whatever bash PATH finds (lib/anfs/bash.sh)
+# shellcheck source=/dev/null
+if [[ -f "$HOME/.local/lib/anfs/bash.sh" ]]; then source "$HOME/.local/lib/anfs/bash.sh"; fi
+
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+remote="$1"
+
+if [[ -f "$HOOK_DIR/lib/package-meta.sh" ]]; then
+  source "$HOOK_DIR/lib/package-meta.sh"
+else
+  echo "meta: package-meta.sh not found next to the hook, skipping version bumps" >&2
+  cat >/dev/null
+  exit 0
+fi
+
+head=$(git rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null || true)
+refused="" bumped=false
+
+# The resource as the commit message names it: a package by its name, the rest by their path
+name_of() { echo "${1#packages/}"; }
+
+while read -r lref lsha rref rsha; do
+  [[ -n "$lsha" && ! "$lsha" =~ ^0+$ ]] || continue     # a delete
+  [[ "$rref" == refs/heads/* ]] || continue              # tags and the like
+  if [[ "$rsha" =~ ^0+$ ]]; then
+    base=$(meta_push_base "$remote" "$lsha")
+  elif git cat-file -e "${rsha}^{commit}" 2>/dev/null; then
+    base="$rsha"
+  else
+    continue                                             # the remote moved on: git refuses it
+  fi
+  [[ -n "$base" ]] || continue
+
+  due=$(meta_due "$base" "$lsha")
+  [[ -n "$due" ]] || continue
+  if $bumped && [[ "$lsha" == "$head" ]]; then continue; fi   # the same commit, to another ref
+  if [[ "$lsha" != "$head" ]]; then
+    refused="$refused"$'\n'"  ${rref#refs/heads/}: $(while read -r dir _; do printf '%s ' "$(name_of "$dir")"; done <<< "$due")"
+    continue
+  fi
+
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    echo "meta: $lref needs version bumps and there is no work tree to commit them in; push with --no-verify to skip them" >&2
+    exit 1
+  }
+  files=() names=()
+  while read -r dir manifest; do files+=("$dir/$manifest"); done <<< "$due"
+  if ! git -C "$root" diff --quiet HEAD -- "${files[@]}"; then
+    echo "meta: these manifests have changes of their own; commit or stash them, then push again:" >&2
+    git -C "$root" diff --name-only HEAD -- "${files[@]}" | sed 's/^/  /' >&2
+    exit 1
+  fi
+  for f in "${files[@]}"; do
+    new_version=$(meta_bump_patch "$root/$f")
+    names+=("$(name_of "${f%/*}") $new_version")
+    echo "meta: ${f%/*} — bumped to $new_version" >&2
+  done
+  msg="versions: $(IFS=,; echo "${names[*]}" | sed 's/,/, /g')"
+  git -C "$root" commit --no-verify -q -m "$msg" -- "${files[@]}"
+  bumped=true
+done
+
+if [[ -n "$refused" ]]; then
+  echo "meta: these branches need version bumps; check each out and push it from there (or --no-verify):$refused" >&2
+fi
+if $bumped; then
+  echo "meta: committed $(git log -1 --format='%h %s')" >&2
+  echo "error: bumped: push again" >&2
+fi
+if $bumped || [[ -n "$refused" ]]; then exit 1; fi
+exit 0

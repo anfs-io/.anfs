@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
-# pre-commit hook for anfs source repos: bump the patch version of every resource this commit
-# touches, create the manifest of a resource that has none, and refuse a commit that would leave
-# a resource without its manifest, or with one that isn't valid YAML.
+# pre-commit hook for anfs source repos: create the manifest of a resource that has none, give one
+# without a version 0.1.0, and refuse a commit that would leave a resource without its manifest,
+# or with one that isn't valid YAML. Versions are bumped at push time, by the pre-push hook.
 #
 # A resource is a directory with a manifest named for its kind (lib/package-meta.sh, META_KINDS):
 # packages/<p>/package.yml, containers/<c>/container.yml, machines/<m>/machine.yml,
 # machines/images/<i>/image.yml, machines/networks/<n>/network.yml, stacks/<s>/stack.yml.
-#
-# Bumps at most once per unpushed series. A resource whose version already differs from the
-# version at the push base has been bumped since the last push, so it is left alone — which
-# also means `git commit --amend` and a run of commits before one push produce a single bump,
-# and a version you set by hand is respected. A repo with nothing pushed yet (no upstream and
-# no remote branch) has had zero pushes, so it gets zero bumps: a new resource settles at 0.1.0
-# and stays there until its first push.
 #
 # Wired up by `anfs hooks install` (anfs-dev/dev), which points a repo's core.hooksPath at this
 # directory. Note that core.hooksPath replaces a repo's .git/hooks entirely.
@@ -27,7 +20,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 if [[ -f "$HOOK_DIR/lib/package-meta.sh" ]]; then
   source "$HOOK_DIR/lib/package-meta.sh"
 else
-  echo "meta: package-meta.sh not found next to the hook, skipping version bump" >&2
+  echo "meta: package-meta.sh not found next to the hook, skipping the manifest checks" >&2
   exit 0
 fi
 
@@ -68,39 +61,19 @@ check_manifests() {
 [[ -n "$(git diff --cached --name-only | meta_resources)" ]] || exit 0
 staged=$(git diff --cached --name-only --diff-filter=ACMR | meta_resources)
 
-base=$(meta_push_base)
-
 while read -r dir manifest; do
   [[ -n "$dir" ]] || continue
   [[ -d "$REPO_ROOT/$dir" ]] || continue          # deleted resource
   meta_file="$REPO_ROOT/$dir/$manifest"
 
-  base_version=""
-  [[ -n "$base" ]] && base_version=$(meta_version_at "$base" "$dir/$manifest")
-  current=$(meta_read "$meta_file" version)
-
   if [[ ! -f "$meta_file" ]]; then
     meta_bootstrap "$meta_file"
     echo "meta: $dir — created $manifest at 0.1.0"
-  elif [[ -z "$current" ]]; then
-    meta_bump_patch "$meta_file" >/dev/null
+  elif [[ -z "$(meta_read "$meta_file" version)" ]]; then
+    meta_write "$meta_file" version 0.1.0
     echo "meta: $dir — $manifest had no version, set 0.1.0"
-  elif [[ -z "$base" ]]; then
-    echo "meta: $dir — nothing pushed yet ($current), not bumping"
-    continue
-  elif [[ -z "$base_version" ]]; then
-    echo "meta: $dir — new at $current, not bumping until it is pushed"
-    continue
-  elif [[ "$base_version" != "$current" ]]; then
-    echo "meta: $dir — already $current since $base_version was pushed, not bumping"
-    continue
   else
-    new_version=$(meta_bump_patch "$meta_file")
-    if [[ -z "$new_version" ]]; then
-      echo "meta: $dir — version '$current' is not semver, leaving it alone"
-      continue
-    fi
-    echo "meta: $dir — bumped to $new_version"
+    continue
   fi
 
   git add "$meta_file"
