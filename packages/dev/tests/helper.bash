@@ -5,6 +5,10 @@
 # test HOME that is a link to a core checkout: $ANFS_CORE_DIR when set, else the core beside this
 # one (a job's layout: ~/work/<job>/{core,anfs-dev}), else the installed source.
 
+# not <command> [args...]: succeeds when the command fails. A bare `! command` fails a test only as
+# its last line (bash's errexit ignores a negated command); a call to not fails it anywhere.
+not() { ! "$@"; }
+
 dev_core_dir() {
   local here="$BATS_TEST_DIRNAME/../../.." d
   for d in "${ANFS_CORE_DIR:-}" "$here/../core" "${XDG_DATA_HOME:-$HOME/.local/share}/anfs/sources/core"; do

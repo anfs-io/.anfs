@@ -129,7 +129,7 @@ docs_space() {
   [ ! -e "$ANFS_WORK_HOME/half" ]
   run git -C "$CORE_SRC" worktree list
   [ "${#lines[@]}" -eq 1 ]
-  ! git -C "$CORE_SRC" show-ref --verify -q refs/heads/half
+  not git -C "$CORE_SRC" show-ref --verify -q refs/heads/half
 }
 
 @test "env: the isolation variables; two jobs' values differ" {
@@ -252,8 +252,8 @@ docs_space() {
   [ "$status" -eq 0 ]
   [ ! -e "$ANFS_WORK_HOME/m" ]
   for r in "$CORE_SRC" "$STACK_SRC"; do
-    ! git -C "$r" show-ref --verify -q refs/heads/m
-    ! git -C "$r" worktree list | grep -q "/m/"
+    not git -C "$r" show-ref --verify -q refs/heads/m
+    not grep -q "/m/" < <(git -C "$r" worktree list)
   done
 }
 
@@ -269,7 +269,7 @@ docs_space() {
   run work remove -f -y u
   [ "$status" -eq 0 ]
   [ ! -e "$ANFS_WORK_HOME/u" ]
-  ! git -C "$CORE_SRC" show-ref --verify -q refs/heads/u
+  not git -C "$CORE_SRC" show-ref --verify -q refs/heads/u
   run git -C "$CORE_SRC" worktree list
   [ "${#lines[@]}" -eq 1 ]
 }
@@ -290,7 +290,7 @@ docs_space() {
   git -C "$CORE_SRC" show-ref --verify -q refs/heads/a
   run work remove -f -y a
   [ "$status" -eq 0 ]
-  ! git -C "$CORE_SRC" show-ref --verify -q refs/heads/a
+  not git -C "$CORE_SRC" show-ref --verify -q refs/heads/a
 
   # the worktree switched to another branch: the job's branch still holds the commit
   work new b core >/dev/null
