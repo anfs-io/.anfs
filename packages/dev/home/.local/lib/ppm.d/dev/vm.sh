@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # anfs-dev/dev — adds `ppm vm`: disposable macOS VMs for testing anfs installs on Apple silicon
-# Stowed to ~/.local/lib/ppm/ and sourced by ppm: the `ppm vm` commands are declared below
+# Linked to ~/.local/lib/ppm.d/dev/ and sourced by ppm: the `ppm vm` commands are declared below
 #
 # The sibling of `ppm container`, with the same subcommands and the same contract: two test users
 # (owner, an admin with the password 'owner'; other, no admin), and the host's sources mounted

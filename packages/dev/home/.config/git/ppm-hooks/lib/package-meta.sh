@@ -2,7 +2,7 @@
 # Reading and writing resource manifests (package.yml, container.yml, ...), for the ppm git hooks.
 #
 # Deliberately standalone: it uses sed rather than yq so a hook never depends on ppm's own
-# environment, and it stays out of ~/.local/lib/ppm/ because its meta_* names share a
+# environment, and it stays out of ~/.local/lib/ppm.d/dev/ because its meta_* names share a
 # namespace with the meta_* functions in ppm's packages.sh.
 
 # Every kind of resource directory and the manifest it holds: "<parent dir>:<manifest>". A

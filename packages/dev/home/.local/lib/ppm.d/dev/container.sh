@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # anfs-dev/dev — adds `ppm container`: disposable Linux boxes for testing anfs installs
-# Stowed to ~/.local/lib/ppm/ and sourced by ppm: the `ppm container` commands are declared below
+# Linked to ~/.local/lib/ppm.d/dev/ and sourced by ppm: the `ppm container` commands are declared below
 #
 # The boxes are pcm services, the containers/anfs-test-<distro> definitions (anfs-dev's, by bare name): pcm runs
 # them (privileged, declared, so podman works inside), mounts every anfs source read-only at

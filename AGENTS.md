@@ -7,7 +7,8 @@ about the tooling around it. It is a `user.list` source (`anfs src add`).
 ## Layout
 
 - `packages/dev/` — `anfs work` (jobs in git worktrees), `anfs hooks` and the git hooks,
-  `ppm container`, `ppm vm`, `ppm user` (`packages/dev/README.md`). Its `tests/` hold
+  `ppm container`, `ppm vm`, `ppm user` (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
+  linked as one directory, `~/.local/lib/ppm.d/dev`: core's AGENTS.md, "Linking"). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
   `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org.
 - `containers/anfs-test-debian`, `containers/anfs-test-fedora` — the Linux test boxes, pcm services
@@ -78,8 +79,8 @@ Only a push of HEAD is bumped: another branch that needs one is refused, to be p
 Because the range is what the remote has, a rebase, an amend or main pushed before a job's branch was rebased onto it needs nothing by hand: the next push compares against the remote as it is.
 
 `lib/package-meta.sh` next to the hooks is deliberately standalone — it uses `sed` rather than
-`yq` so a hook never depends on ppm's environment, and it stays out of `~/.local/lib/ppm/`
-because its `meta_*` names would share a namespace with `packages.sh`'s.
+`yq` so a hook never depends on ppm's environment, and it stays out of `~/.local/lib/ppm.d/dev/`
+(what ppm sources) because its `meta_*` names would share a namespace with `packages.sh`'s.
 
 ## The Round Trips and the Test Boxes
 
