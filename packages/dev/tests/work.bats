@@ -229,6 +229,15 @@ docs_space() {
   [ "$status" -eq 0 ]
   [ "$(printf '%s' "$output" | yq -p json -r '.[] | select(.job == "a") | .repos | join(",")')" = "core,stack" ]
   [ "$(printf '%s' "$output" | yq -p json -r '.[0] | keys | sort | join(" ")')" = "branch job number repos status" ]
+  # the list flags: a pattern over JOB, a status, a repo (a list key: any of its items), --sort
+  run work list '[am]'
+  [ "$(cut -f1 <<< "$output" | paste -sd' ' -)" = "a m" ]
+  run work list --status=^clean,merged
+  [ "$(cut -f1 <<< "$output" | sort | paste -sd' ' -)" = "a d" ]
+  run work list --repos=stack
+  [ "$(cut -f1 <<< "$output")" = "a" ]
+  run work list --sort=-number --columns=job
+  [ "$(paste -sd' ' - <<< "$output")" = "m a d c" ]
 }
 
 @test "remove: refuses dirty and unmerged; removes a merged job's worktrees, branches and directory" {

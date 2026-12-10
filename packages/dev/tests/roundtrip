@@ -142,12 +142,12 @@ check() {
 
 echo "== checks (the default install)"
 check "system: anfs list shows core/system installed"  'anfs list | grep -Eq "^core/system[[:space:]]+installed"'
-check "system: no pmm, qemu or ovm by default"          '! command -v pmm && ! command -v ovm && ! compgen -c qemu-system- | grep -q . && ! ppm list --installed --json | yq -p json -e ".[] | select(.package == \"core/pmm\" or .package == \"core/qemu\" or .package == \"stack/obsidian\")"'
+check "system: no pmm, qemu or ovm by default"          '! command -v pmm && ! command -v ovm && ! compgen -c qemu-system- | grep -q . && ! ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"core/pmm\" or .package == \"core/qemu\" or .package == \"stack/obsidian\")"'
 
 if [[ " ${installs[*]} " == *" acme "* ]]; then
   echo "== checks"
   check "ppm: acme/hello stowed and runs"            'acme-hello | grep -q "hello from acme"'
-  check "ppm: acme/acme-infra pulled in stack/fnox" 'ppm list --installed --json | yq -p json -e ".[] | select(.package == \"stack/fnox\")"'
+  check "ppm: acme/acme-infra pulled in stack/fnox" 'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"stack/fnox\")"'
   check "pcm: whoami is running"                     'pcm ps | grep -q whoami'
   check "pcm: whoami answers on its port"            'curl -fsS localhost:8099 | grep -qi hostname'
   check "pcm: anfs-sources mount set, read via exec" 'pcm exec acme/inspector -- ls /src/acme/packages | grep -qx hello'
@@ -165,7 +165,7 @@ fi
 
 if [[ " ${installs[*]} " == *" lgat "* ]]; then
   echo "== checks (lgat)"
-  check "ppm: lgat/lgat installed"                   'ppm list --installed --json | yq -p json -e ".[] | select(.package == \"lgat/lgat\")"'
+  check "ppm: lgat/lgat installed"                   'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"lgat/lgat\")"'
   check "ppm: ruby from pde, via mise"               'mise which ruby && mise exec -- ruby -e "exit 0"'
   check "ppm: solana pulled in stack/rust"             'mise which cargo'
   check "pcm: postgres is running"                   'pcm ps | grep -q postgres'

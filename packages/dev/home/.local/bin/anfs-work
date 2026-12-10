@@ -59,7 +59,8 @@ installed space clones (docs). With no repo: core" \
   --opt "--from REF: Cut the branches from REF" --arg "job" --arg "[repo...]"
 cli_cmd add "Another repo joins a job: a worktree on the job's branch" --arg "job" --arg "repo..."
 cli_cmd list "Every job: JOB BRANCH REPOS STATUS NUMBER. A job's status is the worst of its
-repos': missing, dirty, ahead N, clean, merged" --alias ls
+repos': missing, dirty, ahead N, clean, merged" --alias ls \
+  --table "JOB:job BRANCH:branch REPOS:repos[] STATUS:status NUMBER:number"
 cli_cmd show "One job: each repo's worktree, branch, commits ahead of main and whether it
 is dirty; its number and its variables" --arg "job"
 cli_cmd path "The job's directory, or one repo's worktree in it" --arg "job" --arg "[repo]"
@@ -420,7 +421,7 @@ cmd_list() {
       _job_state "$job"
       anfs_row "$job" "$(yq -r '.branch' "$f")" "$repos" "$REPLY" "$(yq -r '.number' "$f")"
     done
-  } | anfs_table "JOB BRANCH REPOS STATUS NUMBER" "job branch repos[] status number"
+  } | anfs_table
 }
 
 cmd_show() {
