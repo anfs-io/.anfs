@@ -65,7 +65,7 @@ cli_cmd show "One job: each repo's worktree, branch, commits ahead of main and w
 is dirty; its number and its variables" --arg "job"
 cli_cmd path "The job's directory, or one repo's worktree in it" --arg "job" --arg "[repo]"
 cli_cmd cd "Go to the job's directory, or a repo's worktree (the shell function in
-~/.config/sh/anfs.sh)" --arg "job" --arg "[repo]"
+~/.config/sh/10-lib/anfs.sh)" --arg "job" --arg "[repo]"
 cli_cmd env "The job's isolation variables as export lines, after unset ANFS_WORK
 ANFS_WORK_SAID ANFS_EVENTS_SPOOL:
 eval \"\$(anfs work env <job>)\"" --arg "job"
@@ -460,7 +460,7 @@ cmd_path() {
 }
 
 cmd_cd() {
-  anfs_die "anfs work cd needs the anfs shell function (source ~/.config/sh/anfs.sh); or: cd \"\$(anfs work path $*)\""
+  anfs_die "anfs work cd needs the anfs shell function (source ~/.config/sh/10-lib/anfs.sh); or: cd \"\$(anfs work path $*)\""
 }
 
 cmd_env() {

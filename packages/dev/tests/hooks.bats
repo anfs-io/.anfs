@@ -329,3 +329,34 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
   run git -C "$R" commit -q -m block
   [ "$status" -ne 0 ]
 }
+
+@test "pre-commit: a shell snippet outside a band fails the commit; one in a band and .zshrc pass" {
+  hookrepo
+  mkdir -p "$R/packages/p/home/.config/zsh/20-tools" "$R/packages/p/home/.config/sh/30-ui"
+  echo 'alias a=b' > "$R/packages/p/home/.config/zsh/20-tools/p.zsh"
+  echo 'alias c=d' > "$R/packages/p/home/.config/sh/30-ui/p.sh"
+  echo '# rc' > "$R/packages/p/home/.config/zsh/.zshrc"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m banded
+  [ "$status" -eq 0 ]
+  mkdir -p "$R/packages/p/home/.config/zsh/ssh" "$R/packages/p/home/.config/sh/20-tools/deep" \
+    "$R/packages/p/home/.config/bash"
+  echo 'x=1' > "$R/packages/p/home/.config/bash/p.bash"
+  echo 'x=1' > "$R/packages/p/home/.config/zsh/ssh/p.zsh"
+  echo 'x=1' > "$R/packages/p/home/.config/sh/20-tools/deep/p.sh"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m unbanded
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"snippet goes in a band"* ]]
+  [[ "$output" == *"packages/p/home/.config/bash/p.bash"* ]]
+  [[ "$output" == *"packages/p/home/.config/zsh/ssh/p.zsh"* ]]
+  [[ "$output" == *"packages/p/home/.config/sh/20-tools/deep/p.sh"* ]]
+  [[ "$output" != *"20-tools/p.zsh"* ]]
+  git -C "$R" rm -q --cached "packages/p/home/.config/bash/p.bash" "packages/p/home/.config/zsh/ssh/p.zsh" \
+    "packages/p/home/.config/sh/20-tools/deep/p.sh"
+  mkdir -p "$R/packages/p/home/.config/fish/conf.d"
+  echo 'set x 1' > "$R/packages/p/home/.config/fish/conf.d/p.fish"
+  git -C "$R" add "packages/p/home/.config/fish"
+  run git -C "$R" commit -q -m fish
+  [ "$status" -eq 0 ]
+}

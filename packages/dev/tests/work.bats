@@ -376,8 +376,8 @@ docs_space() {
   run "$anfs" work bogus
   [ "$status" -eq 64 ]
   [[ "$output" == *"anfs work: unknown command 'bogus'"* ]]
-  # anfs work cd, through core's sh/anfs.sh
-  run bash -c 'PATH="$HOME/.local/bin:$PATH"; . "$1"; anfs work cd one core && pwd' _ "$CORE/packages/anfs/home/.config/sh/anfs.sh"
+  # anfs work cd, through core's sh/10-lib/anfs.sh
+  run bash -c 'PATH="$HOME/.local/bin:$PATH"; . "$1"; anfs work cd one core && pwd' _ "$CORE/packages/anfs/home/.config/sh/10-lib/anfs.sh"
   [ "$status" -eq 0 ]
   [ "$output" = "$ANFS_WORK_HOME/one/core" ]
 }

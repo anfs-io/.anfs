@@ -58,6 +58,32 @@ check_manifests() {
   fi
 }
 
+# A package's shell snippet is in a band (ADR anfs-001): home/.config/{sh,zsh,bash}/<band>/<file>,
+# the only files the rcs load. A dot-file at a tier's top is a shell's own (stack/zsh's .zshrc).
+check_snippet_bands() {
+  local path rest bad=""
+  while IFS= read -r path; do
+    rest=${path#packages/*/home/.config/}
+    case "$rest" in
+      sh/*|zsh/*|bash/*) rest=${rest#*/} ;;
+      *) continue ;;
+    esac
+    case "$rest" in
+      .*) [[ "$rest" != */* ]] && continue ;;
+      00-env/*|10-lib/*|20-tools/*|30-ui/*|80-user/*|90-local/*)
+        [[ "${rest#*/}" != */* ]] && continue ;;
+    esac
+    bad="$bad"$'\n'"  $path"
+  done < <(git diff --cached --name-only --diff-filter=ACMR -- 'packages/*/home/.config/sh/*' \
+             'packages/*/home/.config/zsh/*' 'packages/*/home/.config/bash/*')
+  if [[ -n "$bad" ]]; then
+    echo "shell: a snippet goes in a band, home/.config/<sh|zsh|bash>/<band>/<file>, band one of" \
+      "00-env 10-lib 20-tools 30-ui 80-user 90-local; not in one:$bad" >&2
+    exit 1
+  fi
+}
+check_snippet_bands
+
 # A commit that only deletes still gets checked: deleting a manifest alone is what it catches
 [[ -n "$(git diff --cached --name-only | meta_resources)" ]] || exit 0
 staged=$(git diff --cached --name-only --diff-filter=ACMR | meta_resources)

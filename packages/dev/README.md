@@ -11,7 +11,7 @@ ppm install anfs-dev/dev
 
 `anfs work` and `anfs hooks` are executables (`~/.local/bin/anfs-work`, `anfs-hooks`) that anfs
 runs for a command it does not declare itself (core's "commands from packages": `anfs help` lists
-them under "From packages", and `anfs work cd` is core's `sh/anfs.sh` function). `ppm container`, `ppm vm` and `ppm user`
+them under "From packages", and `anfs work cd` is core's `sh/10-lib/anfs.sh` function). `ppm container`, `ppm vm` and `ppm user`
 are still ppm commands, extensions in `~/.local/lib/ppm.d/dev/` (one directory link, core's "Linking"). Run any of them for its usage.
 What follows is what each one is for and when to reach for it.
 
@@ -38,7 +38,7 @@ anfs work list                               JOB BRANCH REPOS STATUS NUMBER (key
                                              repos[], status, number)
 anfs work show <job>                         each repo: path, branch, ahead of main, dirty; the env
 anfs work path <job> [repo]                  the job's directory, or one repo's worktree
-anfs work cd <job> [repo]                    the same, through the shell function in sh/anfs.sh
+anfs work cd <job> [repo]                    the same, through the shell function in sh/10-lib/anfs.sh
 anfs work env <job>                          the isolation variables, as export lines
 anfs work run <job> [repo] -- <cmd...>       a command with them set, in the job's directory or
                                              a repo's worktree (run a core -- bats packages/...)
@@ -170,7 +170,7 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 
 ## Git Hooks
 
-`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows: `pre-commit` keeps every resource's manifest in place, and `pre-push` bumps the patch version of each resource a push changes.
+`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows: `pre-commit` keeps every resource's manifest in place and every package's shell snippet in a band directory (`home/.config/<sh|zsh|bash>/<band>/<file>`, ADR anfs-001), and `pre-push` bumps the patch version of each resource a push changes.
 
 This is an install step rather than repo content because **git does not carry hooks through a
 clone** — a hook committed to a repository does nothing for whoever clones it. So the hook files
