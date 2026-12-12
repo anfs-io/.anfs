@@ -21,5 +21,13 @@ first time), not an ISO, so it has no answer file.
 - **No Homebrew and no Xcode command line tools**, on purpose: a run exercises all of
   `install.sh`.
 
+## A screen
+
+`gui: window` in a machine's settings (or `pmm up --gui`) opens tart's window on the host; `gui:
+vnc` (`--vnc`) is `tart run --vnc`: the guest's screen over Screen Sharing at `vnc://<address>`
+(tart asks for Remote Login in the guest, which pmm's ssh needs anyway). Not built here, a later
+option: Screen Sharing set up by this image's steps for the `owner` account, so a screen survives
+a guest reboot without the host's tart window.
+
 It matches the Linux test boxes (`containers/anfs-test-*`), so the same tests mean the same thing
 on both. Apple allows two macOS guests running at once.
