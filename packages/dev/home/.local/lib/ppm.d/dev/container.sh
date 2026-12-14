@@ -44,7 +44,16 @@ cmd_container_shell()    { _container_pcm; _container_distro "$1" && _container_
 cmd_container_install()  { _container_pcm; _container_install "$@"; }
 # pcm asks what it asks; a -y given here is passed on
 _container_yes() { ! ${CLI_OPT[yes]:-false} || echo -y; }
-cmd_container_snapshot() { _container_pcm; _container_distro "$1" && pcm snapshot $(_container_yes) "anfs-test-$1" ${2:+"$2"}; }
+# with a name, saves one (pcm snapshot create); without, lists them, * the active one
+cmd_container_snapshot() {
+  _container_pcm; _container_distro "$1" || return
+  if [[ -n "${2:-}" ]]; then pcm snapshot create $(_container_yes) "anfs-test-$1" "$2"
+  else _container_snapshots "anfs-test-$1"
+  fi
+}
+_container_snapshots() {
+  pcm snapshot list "$1" | awk -F'\t' '{ print ($2 == "active" ? "* " : "  ") $1 }'
+}
 cmd_container_reset()    { _container_pcm; _container_distro "$1" && pcm reset $(_container_yes) "anfs-test-$1" ${2:+"$2"}; }
 cmd_container_remove()   { _container_pcm; _container_distro "$1" && pcm remove $(_container_yes) "anfs-test-$1"; }
 
@@ -133,7 +142,7 @@ _container_install() {
 _container_list() {
   local d
   for d in $(_container_distros); do
-    printf 'anfs-test-%s  %s\n' "$d" "$(pcm ps "anfs-test-$d" --format '{{.Status}}' 2>/dev/null | head -n1)"
-    pcm snapshot "anfs-test-$d" 2>/dev/null | sed 's/^/  snapshot /'
+    printf 'anfs-test-%s  %s\n' "$d" "$(pcm ps "anfs-test-$d" --columns=status 2>/dev/null | head -n1)"
+    _container_snapshots "anfs-test-$d" 2>/dev/null | sed 's/^/  snapshot /'
   done
 }
