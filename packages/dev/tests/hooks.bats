@@ -45,7 +45,7 @@ hookspath() { git -C "$SOURCES/$1" config --local --get core.hooksPath || true; 
   [ "$status" -eq 64 ]
   [[ "$output" == *"anfs hooks: unknown command 'bogus'"* ]]
   run hooks --help
-  [[ "$output" == "Usage: anfs hooks <command>"* ]]
+  [[ "$output" == *"Usage: anfs hooks [FLAGS] <COMMAND>"* ]]
 }
 
 # The dev package installed from a user.list source: its stowed hook links into that source
