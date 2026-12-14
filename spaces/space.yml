@@ -9,6 +9,8 @@ skills:
   - repo: mattpocock/skills
     skills:
       - grill-with-docs
+  # writing an anfs tool: anfs tool new, anfs tool check, the rules that need judgement (core's)
+  - core/anfs-tool
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
