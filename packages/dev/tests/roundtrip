@@ -158,7 +158,7 @@ if [[ " ${installs[*]} " == *" acme "* ]]; then
   check "pmm: not installed (acme's machines are skipped)" '! command -v pmm'
   check "pcm: reset to the definition clears it"     'pcm reset -y whoami && ! pcm snapshot list whoami --status=active | grep -q .'
   check "psm: acme-hello installed for pi"           'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"acme/acme-hello\")"'
-  check "wsm: org installed before tech"             'wsm path acme/main/org >/dev/null && wsm path acme/main/tech >/dev/null'
+  check "wsm: org and tech installed"                 'wsm path acme/main/org >/dev/null && wsm path acme/main/tech >/dev/null'
   check "wsm: org cloned its repo"                   'test -d ~/spaces/acme/main/org/hello-world/.git'
   check "wsm: tech links its files from the source"  'test -L ~/spaces/acme/main/tech/README.md && test "$(wsm path tech)" = ~/spaces/acme/main/tech'
 fi

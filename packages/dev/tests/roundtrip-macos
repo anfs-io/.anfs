@@ -124,7 +124,7 @@ check "cli: help and completion from the declarations" 'anfs help | grep -q "imp
 check "system: anfs list shows core/system installed"  'anfs list | grep -Eq "^core/system[[:space:]]+installed"'
 check "system: no pmm, qemu or ovm by default"          '! command -v pmm && ! command -v ovm && ! compgen -c qemu-system- | grep -q .'
 check "psm: acme-hello installed for pi"              'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"acme/acme-hello\")"'
-check "wsm: org installed before tech"                'wsm path acme/main/org >/dev/null && wsm path acme/main/tech >/dev/null'
+check "wsm: org and tech installed"                    'wsm path acme/main/org >/dev/null && wsm path acme/main/tech >/dev/null'
 if grep -q "pcm install" <<< "$acme_out" && box 'pcm list' >/dev/null 2>&1; then
   echo "  ok    pcm: runs, and its containers are reported failing (no nested virtualization)"
 else

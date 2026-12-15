@@ -12,6 +12,6 @@ A stand-in for a real org repo (lgat): one source holding every resource kind, s
 | `machines/images/hello` | pmm | an image built on anfs's `debian-13` (`from:`) |
 | `machines/hello` | pmm | a machine from that image |
 | `skills/acme-hello` | psm | one skill |
-| `spaces/main/org`, `spaces/main/tech` | wsm | two spaces (`main/` is a directory); `acme/main/tech` depends on `main/org` |
+| `spaces/main/org`, `spaces/main/tech` | wsm | two spaces (`main/` is a directory), `acme/main/org` with a repository |
 
 Nothing here needs credentials: the space repo is a public https URL.

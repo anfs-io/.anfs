@@ -1,3 +1,2 @@
-# Engineering's space; installing it installs main/org first (a path in this source: no
-# sibling by name)
-depends: [main/org]
+# Engineering's space (a space depends on none: units/machines/08 dropped depends:)
+repositories: []
