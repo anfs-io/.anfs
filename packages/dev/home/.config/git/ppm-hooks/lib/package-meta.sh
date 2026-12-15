@@ -18,7 +18,7 @@ META_KINDS=(
 
 # The resource directory a repo path belongs to and its manifest, as "<dir> <manifest>"
 # (machines/images/z/provision/10.sh -> "machines/images/z image.yml"); nothing for a path that
-# is in no resource (README.md, containers/README.md, machines/profiles.yml)
+# is in no resource (README.md, containers/README.md, machines/sizes.yml)
 # Usage: meta_resource <path>
 meta_resource() {
   local path="$1" kind parent rest name

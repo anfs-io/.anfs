@@ -114,7 +114,7 @@ hookrepo() {
   printf '# an image\nversion: 0.1.0\ndescription: z\n' > "$R/machines/images/z/image.yml"
   printf '# a machine\nimage: z\n' > "$R/machines/m/machine.yml"
   echo notes > "$R/containers/README.md"
-  echo 'default: {}' > "$R/machines/profiles.yml"
+  echo 'default: {}' > "$R/machines/sizes.yml"
   git -C "$R" add -A
   git -C "$R" commit -q -m resources
   git -C "$R" push -q origin main
@@ -166,7 +166,7 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
   echo 'version: 0.2.0' > "$R/containers/x/container.yml"
   mkdir -p "$R/packages/new"; echo 'version: 0.1.0' > "$R/packages/new/package.yml"
   echo more >> "$R/containers/README.md"
-  echo 'x: {}' >> "$R/machines/profiles.yml"
+  echo 'x: {}' >> "$R/machines/sizes.yml"
   git -C "$R" add -A; git -C "$R" commit -q -m mixed
   run git -C "$R" push -q origin main
   [ "$status" -eq 0 ]
@@ -180,12 +180,12 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
   echo a >> "$R/stacks/y/README.md"
   git -C "$R" add -A; git -C "$R" commit -q -m y
   echo staged >> "$R/containers/x/compose.yml"; git -C "$R" add containers/x/compose.yml
-  echo loose >> "$R/machines/profiles.yml"
+  echo loose >> "$R/machines/sizes.yml"
   run git -C "$R" push -q origin main
   [ "$status" -ne 0 ]
   [ "$(git -C "$R" show --name-only --format= HEAD)" = stacks/y/stack.yml ]
   [ "$(git -C "$R" diff --cached --name-only)" = containers/x/compose.yml ]
-  [ "$(git -C "$R" diff --name-only)" = machines/profiles.yml ]
+  [ "$(git -C "$R" diff --name-only)" = machines/sizes.yml ]
 }
 
 @test "pre-push: a manifest with changes of its own is refused, nothing committed" {
@@ -293,7 +293,7 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
 @test "pre-commit: files in no resource are left alone; machines/images is not a machine" {
   hookrepo
   echo more >> "$R/containers/README.md"
-  echo 'x: {}' >> "$R/machines/profiles.yml"
+  echo 'x: {}' >> "$R/machines/sizes.yml"
   git -C "$R" add -A
   run git -C "$R" commit -q -m docs
   [ "$status" -eq 0 ]
