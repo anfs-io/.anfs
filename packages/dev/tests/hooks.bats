@@ -276,15 +276,15 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
 
 @test "pre-commit: a new resource gets its manifest at 0.1.0; one without a version gets one" {
   hookrepo
-  mkdir -p "$R/containers/new" "$R/machines/networks/n"
+  mkdir -p "$R/containers/new" "$R/machines/images/n"
   echo 'services: {}' > "$R/containers/new/compose.yml"
-  echo x > "$R/machines/networks/n/notes"
+  echo x > "$R/machines/images/n/notes"
   echo 'cpus: 2' >> "$R/machines/m/machine.yml"
   git -C "$R" add -A
   run git -C "$R" commit -q -m new
   [ "$status" -eq 0 ]
   [ "$(in_head containers/new/container.yml)" = 0.1.0 ]
-  [ "$(in_head machines/networks/n/network.yml)" = 0.1.0 ]
+  [ "$(in_head machines/images/n/image.yml)" = 0.1.0 ]
   [ "$(in_head machines/m/machine.yml)" = 0.1.0 ]
   # after the file's opening comment
   [ "$(git -C "$R" show HEAD:machines/m/machine.yml | sed -n 2p)" = "version: 0.1.0" ]

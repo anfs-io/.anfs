@@ -58,7 +58,7 @@ shares=() aliases=""
 source "$(dirname "${BASH_SOURCE[0]}")/roundtrip-sources"
 while IFS=$'\t' read -r alias dir; do
   cp -R "$dir" "$copy/$alias"
-  shares+=(--share "$copy/$alias:$alias:ro")
+  shares+=(--volume "$copy/$alias:/src/$alias:ro")
   aliases+=" $alias"
 done < <(roundtrip_sources)
 

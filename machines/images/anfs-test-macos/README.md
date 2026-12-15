@@ -16,8 +16,9 @@ first time), not an ISO, so it has no answer file.
   and **`other`**, who is not. Both accept the image's ssh key. `pmm shell` logs in as `owner`.
 - **`admin`/`admin`**, the stock image's account (`user.bootstrap`): pmm uses it once, with its
   password, to install the key, and the provision steps run as root through its sudo.
-- **`/src`**, a link (`/etc/synthetic.conf`) to where tart mounts shares: the machine
-  `machines/anfs-test-macos` shares the host's sources there, read-only.
+- **`/src`**, a link (`/etc/synthetic.conf`) to where tart mounts volumes: the machine
+  `machines/anfs-test-macos` mounts the host's sources there, read-only (`volumes:
+  ["${ANFS_SOURCES_HOME}/*:/src:ro"]`, each at `/src/<alias>`).
 - **No Homebrew and no Xcode command line tools**, on purpose: a run exercises all of
   `install.sh`.
 

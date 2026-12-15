@@ -5,7 +5,7 @@
 #
 # A resource is a directory with a manifest named for its kind (lib/package-meta.sh, META_KINDS):
 # packages/<p>/package.yml, containers/<c>/container.yml, machines/<m>/machine.yml,
-# machines/images/<i>/image.yml, machines/networks/<n>/network.yml, stacks/<s>/stack.yml.
+# machines/images/<i>/image.yml, stacks/<s>/stack.yml.
 #
 # Wired up by `anfs hooks install` (anfs-dev/dev), which points a repo's core.hooksPath at this
 # directory. Note that core.hooksPath replaces a repo's .git/hooks entirely.

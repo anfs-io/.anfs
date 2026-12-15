@@ -22,7 +22,7 @@ mounted read-only. Apple allows two macOS guests running at once."
 cli_cmd "vm list" "Running boxes" --alias ls
 cli_cmd "vm build" "Build the box's image (pmm image build; a first pull is ~25GB)" \
   --opt "-f --force: Rebuild" --arg "target"
-cli_cmd "vm up" "Start it: pmm up anfs-test-<target>; options go to pmm up (--share P)" \
+cli_cmd "vm up" "Start it: pmm up anfs-test-<target>; options go to pmm up (--volume H:G)" \
   --alias start --passthrough --arg "target"
 cli_cmd "vm down" "Shut it down" --alias stop --arg "target"
 cli_cmd "vm shell" "Login shell as a test user (owner or other)" --arg "target" --arg "[user]"

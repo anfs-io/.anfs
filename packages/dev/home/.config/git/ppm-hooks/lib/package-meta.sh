@@ -12,7 +12,6 @@ META_KINDS=(
   "packages:package.yml"
   "containers:container.yml"
   "machines/images:image.yml"
-  "machines/networks:network.yml"
   "machines:machine.yml"
   "stacks:stack.yml"
 )

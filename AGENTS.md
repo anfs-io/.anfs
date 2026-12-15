@@ -31,7 +31,6 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 | `containers/<c>/` | `container.yml` |
 | `machines/<m>/` | `machine.yml` |
 | `machines/images/<i>/` | `image.yml` |
-| `machines/networks/<n>/` | `network.yml` |
 | `stacks/<s>/` | `stack.yml` |
 
 It then refuses the commit if any resource directory would be left without its manifest (one
