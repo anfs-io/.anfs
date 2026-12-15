@@ -128,9 +128,12 @@ a password) and `other` (none), and the host's source repos mounted **read-only 
 so a box tests the working tree rather than the pushed repos. `ppm user` makes a throwaway user on
 the host instead, which is the cheapest way to exercise the non-owner Homebrew path.
 
-Both harnesses link the mounted sources into `~/.local/share/anfs/sources` and list them in
-`~/.config/anfs/user.list` *before* `install.sh` runs, which would otherwise clone anfs from GitHub
-and test the pushed repo instead of the mount.
+Both harnesses, and the round trips, run `bash /src/core/install.sh --sources /src`: install.sh's
+own option links core and every source its lists name from `/src/<alias>` instead of cloning
+GitHub's, and `anfs src update` never pulls a linked source (core AGENTS.md, "Your Customization
+Repo"; the docs' `units/setup/07`). Nothing is linked or written ahead of it. The round trips then
+add the other mounted sources (anfs-dev, acme, a job's others) with `anfs src add /src/<alias>` and
+`anfs src update`, as a person would; `ppm container|vm install` add none.
 
 `ppm vm` differs from `ppm container` in four places, each forced by the platform rather than by
 taste (the first two live in the image, `machines/images/anfs-test-macos/provision/10-provision.sh`; the

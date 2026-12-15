@@ -5,8 +5,8 @@
 # The boxes are pcm services, the containers/anfs-test-<distro> definitions (anfs-dev's, by bare name): pcm runs
 # them (privileged, declared, so podman works inside), mounts every anfs source read-only at
 # /src/<alias> (the anfs-sources mount set), and keeps snapshots of them. This command only adds
-# what is about testing anfs: linking the mounted sources into a test user's anfs and running
-# install.sh from the working tree. Everything else is pcm's own command, named here for
+# what is about testing anfs: running install.sh from the working tree with its own option,
+# `--sources /src` (core and the lists' sources linked from the mounts, never pulled). Everything else is pcm's own command, named here for
 # convenience. They complement VMs rather than replace them: no systemd services, login sessions
 # (chsh) or kernel features (NFS, KVM).
 #
@@ -115,28 +115,16 @@ _container_install() {
     return
   fi
 
-  # Link the user's anfs sources to the mounted working tree, anfs last as in system.list (a
-  # dependency resolves to the same or a lower-priority source). Local-path sources are never
-  # pulled. They go in user.list *before* install.sh runs, which would otherwise clone anfs from
-  # GitHub and test the pushed repo instead of the mount.
+  # install.sh's own option links core and the lists' sources from the mounts (never pulled); the
+  # other mounted sources are `anfs src add /src/<alias>` away. A clone from --pushed would stay.
   pcm exec "$box" -u "$user" -- bash -c '
-    mkdir -p ~/.local/share/anfs/sources ~/.config/anfs
-    : > ~/.config/anfs/user.list.new
-    for src in $(ls -d /src/* | grep -vx /src/core) /src/core; do
-      [[ -d "$src" ]] || continue
-      alias=$(basename "$src")
-      target=~/.local/share/anfs/sources/$alias
-      if [[ -e $target && ! -L $target ]]; then
-        echo "$target is a clone (from --pushed); ppm container reset first"
-        exit 1
-      fi
-      ln -sfn "$src" "$target"
-      printf "%s  %s\n" "$src" "$alias" >> ~/.config/anfs/user.list.new
-    done
-    mv ~/.config/anfs/user.list.new ~/.config/anfs/user.list
+    if [[ -e ~/.local/share/anfs/sources/core && ! -L ~/.local/share/anfs/sources/core ]]; then
+      echo "~/.local/share/anfs/sources/core is a clone (from --pushed); ppm container reset first"
+      exit 1
+    fi
   ' || return 1
 
-  pcm exec "$box" -u "$user" -- bash /src/core/install.sh ${args[@]+"${args[@]}"}
+  pcm exec "$box" -u "$user" -- bash /src/core/install.sh --sources /src ${args[@]+"${args[@]}"}
 }
 
 _container_list() {

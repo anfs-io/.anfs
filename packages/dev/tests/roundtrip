@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The anfs round trip, on a fresh Linux box:
 #
-#   install.sh                       the toolkit: the stack core/system (no pmm or qemu)
+#   install.sh --sources /src        the toolkit: the stack core/system (no pmm or qemu), core and
+#                                    stack linked from /src (install.sh's own option)
+#   anfs src add /src/<alias>        the other mounted sources (anfs-dev, acme, a job's), as a
+#                                    person adds a source
 #   ppm install stack/pi             an agent, so psm has somewhere to put skills
 #   anfs src install acme            the fixture org source (anfs-dev: packages/dev/tests/fixtures/acme): its packages,
 #                                    containers, skills and spaces, tool by tool
@@ -71,8 +74,8 @@ build_bootstrap() {
 
 $scratch || podman image exists "localhost/anfs-test:$distro-bootstrap" || build_bootstrap
 # With --all only Homebrew's own churn may differ (a Homebrew that was already there), and spaces.
-# .config, .local and .local/share are made by this script before install.sh runs (to link the
-# mounted sources), so install.sh rightly records them as there before it, and they stay.
+# .config, .local and .local/share: install.sh makes them, and implode --all removes them only
+# once empty (what implode keeps on purpose, mise's or podman's, may live there).
 $all && IGNORE_RE='^\./(\.bash_history|\.sudo_as_admin_successful|\.config|\.local|\.local/share)$|^\./(\.cache/Homebrew|spaces)(/|$)'
 $all && $scratch && IGNORE_RE='^\./(\.bash_history|\.sudo_as_admin_successful|\.config|\.local|\.local/share)$|^\./spaces(/|$)'
 
@@ -107,19 +110,21 @@ box() {
   $H exec "$distro" -- bash -c '[ -x /home/linuxbrew/.linuxbrew/bin/brew ] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export PATH="$HOME/.local/bin:$PATH"; export PMM_INSTALL=validate; '"$1"
 }
 
-echo "== install.sh (every /src mounted as a local source)"
+echo "== install.sh --sources /src (core and stack from the mounted trees)"
+box 'bash /src/core/install.sh --sources /src'
+
+# The other mounted trees as sources, the way a person adds one: user.list, above core and stack
+echo "== anfs src add: the other /src sources"
 box '
   set -e
-  mkdir -p ~/.local/share/anfs/sources ~/.config/anfs
-  : > ~/.config/anfs/user.list
-  # Linked ahead of install.sh, which would otherwise clone anfs from GitHub. anfs goes last, as
-  # in system.list: a dependency resolves to the same or a lower-priority source, so everything
-  # that needs what anfs ships (node, podman) must rank above it.
-  for src in $(ls -d /src/* | grep -vx /src/core) /src/core; do
-    ln -sfn "$src" ~/.local/share/anfs/sources/"$(basename "$src")"
-    printf "%s  %s\n" "$src" "$(basename "$src")" >> ~/.config/anfs/user.list
+  added=""
+  for src in /src/*; do
+    a=$(basename "$src")
+    [ -e ~/.local/share/anfs/sources/"$a" ] && continue
+    anfs src add "$src" "$a"
+    added="$added $a"
   done
-  bash /src/core/install.sh
+  [ -z "$added" ] || anfs src update $added
 '
 
 echo "== anfs src list"

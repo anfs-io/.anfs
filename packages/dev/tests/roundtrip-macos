@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The anfs round trip on macOS, in a tart VM (anfs-dev/dev's `ppm vm`; Apple silicon only):
 #
-#   install.sh                       on a vanilla macOS: Xcode CLT, Homebrew, then the toolkit
+#   install.sh --sources /src        on a vanilla macOS: Xcode CLT, Homebrew, then the toolkit,
+#                                    core and stack linked from /src (install.sh's own option)
+#   anfs src add /src/<alias>        the other mounted sources, and acme from anfs-dev's tree
 #   ppm install stack/pi             an agent, so psm has somewhere to put skills
 #   anfs src install acme            the fixture org source, tool by tool (acme/acme-mac adds a cask)
 #   checks                           what Linux can't show: CLT, /opt/homebrew, casks, the bash floor
@@ -84,19 +86,21 @@ GUEST
 snapshot_home() { box 'cd ~ && find . -mindepth 1 2>/dev/null | LC_ALL=C sort'; }
 before=$(snapshot_home)
 
-echo "== install.sh (every /src mounted as a local source, acme from the anfs-dev tree)"
+echo "== install.sh --sources /src (core and stack from the mounted trees)"
+box 'bash /src/core/install.sh --sources /src' | tail -n 5
+
+# The other mounted trees as sources, the way a person adds one, and acme from anfs-dev's tree
+echo "== anfs src add: the other /src sources, acme"
 box '
   set -e
-  mkdir -p ~/.local/share/anfs/sources ~/.config/anfs
-  : > ~/.config/anfs/user.list
-  ln -sfn /src/anfs-dev/packages/dev/tests/fixtures/acme ~/.local/share/anfs/sources/acme
-  echo "/src/anfs-dev/packages/dev/tests/fixtures/acme  acme" >> ~/.config/anfs/user.list
-  for a in $(printf "%s\n" '"$aliases"' | tr " " "\n" | grep -v "^core\$") core; do
-    [ -n "$a" ] || continue
-    ln -sfn "/src/$a" ~/.local/share/anfs/sources/"$a"
-    printf "%s  %s\n" "/src/$a" "$a" >> ~/.config/anfs/user.list
+  added=""
+  for a in '"$aliases"'; do
+    [ -e ~/.local/share/anfs/sources/"$a" ] && continue
+    anfs src add "/src/$a" "$a"
+    added="$added $a"
   done
-  bash /src/core/install.sh
+  anfs src add /src/anfs-dev/packages/dev/tests/fixtures/acme acme
+  anfs src update $added acme
 ' | tail -n 5
 
 echo "== ppm install stack/pi, then anfs src install acme"

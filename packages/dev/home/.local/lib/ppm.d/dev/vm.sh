@@ -11,7 +11,7 @@
 # The boxes are pmm machines, as the containers are pcm services: target <t> is the machine
 # anfs-test-<t> (anfs-dev's, by bare name), from the image of the same name (tart backend). Every command but
 # install is pmm's own. This command only adds what is about testing
-# anfs: linking the mounted sources into a test user's anfs and running install.sh from them. A macOS guest gets no nested virtualization, so pcm's podman
+# anfs: running install.sh from the mounted sources with its own option, `--sources /src`. A macOS guest gets no nested virtualization, so pcm's podman
 # machine cannot start in it.
 
 PPM_VM_INSTALLER_URL=https://raw.githubusercontent.com/anfs-io/system/refs/heads/main/install.sh
@@ -135,26 +135,15 @@ GUEST
     return
   fi
 
-  # Link the user's anfs sources to the mounted ones, anfs last as in system.list (a dependency
-  # resolves to the same or a lower-priority source), before install.sh runs: it would otherwise
-  # clone anfs from GitHub and test the pushed repo instead of the mount.
+  # install.sh's own option links core and the lists' sources from the mounts (never pulled); the
+  # other mounted sources are `anfs src add /src/<alias>` away. A clone from --pushed would stay.
   pmm shell "$box" -u "$user" -- bash -s <<GUEST
 set -euo pipefail
-mkdir -p ~/.local/share/anfs/sources ~/.config/anfs
-: > ~/.config/anfs/user.list.new
-for src in \$(ls -d /src/* | grep -vx /src/core) /src/core; do
-  [[ -d "\$src" ]] || continue
-  alias=\$(basename "\$src")
-  dest=~/.local/share/anfs/sources/\$alias
-  if [[ -e \$dest && ! -L \$dest ]]; then
-    echo "\$dest is a clone (from --pushed); ppm vm reset $target first"
-    exit 1
-  fi
-  ln -sfn "\$src" "\$dest"
-  printf "%s  %s\n" "\$src" "\$alias" >> ~/.config/anfs/user.list.new
-done
-mv ~/.config/anfs/user.list.new ~/.config/anfs/user.list
+if [[ -e ~/.local/share/anfs/sources/core && ! -L ~/.local/share/anfs/sources/core ]]; then
+  echo "~/.local/share/anfs/sources/core is a clone (from --pushed); ppm vm reset $target first"
+  exit 1
+fi
 $prime
-bash /src/core/install.sh ${args[*]-}
+bash /src/core/install.sh --sources /src ${args[*]-}
 GUEST
 }

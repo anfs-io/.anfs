@@ -1,4 +1,4 @@
-version: 0.1.23
+version: 0.1.24
 author: rjayroach
 description: For working on the toolkit itself, with anfs work, test machines and hooks
 depends:
