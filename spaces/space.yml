@@ -11,6 +11,14 @@ skills:
       - grill-with-docs
   # writing an anfs tool: anfs tool new, anfs tool check, the rules that need judgement (core's)
   - core/anfs-tool
+  # UI work (anfs-ui and its plugins): what to ask, options with trade-offs, the review from
+  # screenshots (ux-design); ruby_ui, Phlex, Tailwind 4, Hotwire (ruby-ui); both stack's, linked
+  # live. Vercel's code-level review of UI code, adopted as is (anfs-xbpk)
+  - stack/ux-design
+  - stack/ruby-ui
+  - repo: vercel-labs/agent-skills
+    skills:
+      - web-design-guidelines
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
