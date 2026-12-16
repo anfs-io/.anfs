@@ -9,9 +9,9 @@ setup() {
   dev_setup
   mksource core >/dev/null
   mksource mine >/dev/null
-  # core in system.list, mine only in user.list
-  grep ' core$' "$HOME/.config/anfs/user.list" > "$HOME/.config/anfs/system.list"
-  grep -v ' core$' "$HOME/.config/anfs/user.list" > "$T/u" && mv "$T/u" "$HOME/.config/anfs/user.list"
+  # core in the system list, mine only in yours
+  printf 'sources:\n  core: {url: file://%s}\n' "$T/bare/core.git" > "$HOME/.config/anfs/system.yml"
+  printf 'sources:\n  mine: {url: file://%s}\n' "$T/bare/mine.git" > "$HOME/.config/anfs/user.yml"
   HOOKDIR="$XDG_CONFIG_HOME/git/ppm-hooks"
   mkdir -p "$HOOKDIR"
   export GIT_CONFIG_GLOBAL="$HOME/.gitconfig" XDG_RUNTIME_DIR="$T/run" ANFSD_STATE_HOME="$T/anfsd"
@@ -20,7 +20,7 @@ setup() {
 hooks() { "$HOOKS" "$@"; }
 hookspath() { git -C "$SOURCES/$1" config --local --get core.hooksPath || true; }
 
-@test "install: the system.list repos, then --all adds yours; status says so" {
+@test "install: the system list's repos, then --all adds yours; status says so" {
   run hooks install
   [ "$status" -eq 0 ]
   [ "$(hookspath core)" = "$HOOKDIR" ]
@@ -29,6 +29,38 @@ hookspath() { git -C "$SOURCES/$1" config --local --get core.hooksPath || true; 
   [ "$(hookspath mine)" = "$HOOKDIR" ]
   run hooks status --all
   [[ "$output" == *"core"*"installed"* && "$output" == *"mine"*"installed"* ]]
+}
+
+@test "an inactive source is wired only by name, from either list; uninstall --all takes it out" {
+  local s
+  for s in lazy idle; do git clone -q "$(mkbare "$s")" "$SOURCES/$s"; done
+  printf '  lazy: {url: file://%s, active: false}\n' "$T/bare/lazy.git" >> "$HOME/.config/anfs/system.yml"
+  printf '  idle: {url: file://%s, active: false}\n' "$T/bare/idle.git" >> "$HOME/.config/anfs/user.yml"
+  run hooks install --all
+  [ "$status" -eq 0 ]
+  [ "$(hookspath core)" = "$HOOKDIR" ]
+  [ "$(hookspath mine)" = "$HOOKDIR" ]
+  [ -z "$(hookspath lazy)" ]
+  [ -z "$(hookspath idle)" ]
+  run hooks install lazy idle
+  [ "$(hookspath lazy)" = "$HOOKDIR" ]
+  [ "$(hookspath idle)" = "$HOOKDIR" ]
+  run hooks uninstall --all
+  [ "$status" -eq 0 ]
+  [ -z "$(hookspath lazy)" ]
+  [ -z "$(hookspath idle)" ]
+  [ -z "$(hookspath core)" ]
+}
+
+@test "the old .list files are still read until a host converts them" {
+  rm "$HOME/.config/anfs/system.yml" "$HOME/.config/anfs/user.yml"
+  printf 'file://%s  core\n' "$T/bare/core.git" > "$HOME/.config/anfs/system.list"
+  printf 'file://%s  mine\n' "$T/bare/mine.git" > "$HOME/.config/anfs/user.list"
+  run hooks install
+  [ "$(hookspath core)" = "$HOOKDIR" ]
+  [ -z "$(hookspath mine)" ]
+  run hooks install --all
+  [ "$(hookspath mine)" = "$HOOKDIR" ]
 }
 
 @test "a hooksPath of the repo's own is left alone, by install and by uninstall" {
@@ -48,7 +80,7 @@ hookspath() { git -C "$SOURCES/$1" config --local --get core.hooksPath || true; 
   [[ "$output" == *"Usage: anfs hooks [FLAGS] <COMMAND>"* ]]
 }
 
-# The dev package installed from a user.list source: its stowed hook links into that source
+# The dev package installed from a source of your list: its stowed hook links into that source
 devsource() {
   local src
   src=$(mksource devsrc)
@@ -62,7 +94,7 @@ devsource() {
   fi
 }
 
-@test "install with no names: the dev package's own source too, not the rest of user.list" {
+@test "install with no names: the dev package's own source too, not the rest of your list" {
   devsource
   run hooks install
   [ "$status" -eq 0 ]
@@ -83,7 +115,7 @@ devsource() {
   [ -z "$(hookspath mine)" ]
 }
 
-@test "hooks stowed from outside the sources wire only system.list" {
+@test "hooks stowed from outside the sources wire only the system list's" {
   mkdir -p "$T/elsewhere/packages/dev/home/.config/git/ppm-hooks"
   echo '#!/bin/sh' > "$T/elsewhere/packages/dev/home/.config/git/ppm-hooks/pre-commit"
   ln -s "$T/elsewhere/packages/dev/home/.config/git/ppm-hooks/pre-commit" "$HOOKDIR/pre-commit"

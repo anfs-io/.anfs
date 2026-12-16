@@ -2,7 +2,7 @@
 
 The anfs-dev source (`anfs-io/dev-anfs`): what a person or an agent needs to work on anfs itself,
 and nothing a user of anfs needs. Core's AGENTS.md is the reference for the toolkit; this file is
-about the tooling around it. It is a `user.list` source (`anfs src add`).
+about the tooling around it. It is a source of your own list, `user.yml` (`anfs src add`).
 
 ## Layout
 
@@ -50,9 +50,11 @@ anfs hooks install [--all] [repo...]
 anfs hooks uninstall [--all] [repo...]
 ```
 
-With no repo names it acts on the `system.list` repos and the source the `dev` package was
-installed from (found from where the stowed hooks really live); `--all` adds the rest of your
-`user.list` ones.
+With no repo names it acts on the active sources of the system list (`system.yml`) and the source
+the `dev` package was installed from (found from where the stowed hooks really live); `--all` adds
+the active ones of your `user.yml`. The lists are read through anfs (`lib/anfs/sources.sh`), never
+by hand; an inactive source (`active: false`) is wired only by name, and `uninstall --all` takes
+the hooks out of every one.
 The package's `post_install` runs `anfs hooks install`, and its `post_remove` runs
 `anfs hooks uninstall --all`. Re-run `anfs hooks install` after `anfs src add`, since `post_install`
 can't know about a repo added later. `anfs work new` wires the hooks into a job's worktrees itself.

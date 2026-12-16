@@ -34,8 +34,8 @@ dev_setup() {
   SOURCES="$HOME/.local/share/anfs/sources"
   mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$HOME/.config/anfs" "$SOURCES" "$T/bare" "$T/seed"
   ln -s "$CORE/packages/anfs/home/.local/lib/anfs" "$HOME/.local/lib/anfs"
-  : > "$HOME/.config/anfs/user.list"
-  : > "$HOME/.config/anfs/system.list"
+  printf 'sources:\n' > "$HOME/.config/anfs/user.yml"
+  printf 'sources:\n' > "$HOME/.config/anfs/system.yml"
   WORK="$DEV/home/.local/bin/anfs-work"
   HOOKS="$DEV/home/.local/bin/anfs-hooks"
 }
@@ -53,13 +53,13 @@ mkbare() {
   printf 'file://%s\n' "$T/bare/$name.git"
 }
 
-# A source <alias>: a bare repo, cloned into the sources dir and listed in user.list, as `anfs src
+# A source <alias>: a bare repo, cloned into the sources dir and listed in user.yml, as `anfs src
 # add` leaves one. Prints the clone's path.
 mksource() {
   local alias="$1" url
   url=$(mkbare "$alias")
   git clone -q "$url" "$SOURCES/$alias"
-  printf '%s  %s\n' "$url" "$alias" >> "$HOME/.config/anfs/user.list"
+  printf '  %s: {url: %s}\n' "$alias" "$url" >> "$HOME/.config/anfs/user.yml"
   printf '%s\n' "$SOURCES/$alias"
 }
 
@@ -69,7 +69,7 @@ mklocal() {
   mkdir -p "$dir"
   git init -q -b main "$dir"
   ln -s "$dir" "$SOURCES/$alias"
-  printf '%s  %s\n' "$dir" "$alias" >> "$HOME/.config/anfs/user.list"
+  printf '  %s: {url: %s}\n' "$alias" "$dir" >> "$HOME/.config/anfs/user.yml"
 }
 
 # commit <dir> [file]: one more commit in a worktree or clone

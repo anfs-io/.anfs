@@ -113,7 +113,7 @@ box() {
 echo "== install.sh --sources /src (core and stack from the mounted trees)"
 box 'bash /src/core/install.sh --sources /src'
 
-# The other mounted trees as sources, the way a person adds one: user.list, above core and stack
+# The other mounted trees as sources, the way a person adds one: your list, above core and stack
 echo "== anfs src add: the other /src sources"
 box '
   set -e
