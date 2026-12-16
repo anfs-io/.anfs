@@ -336,7 +336,7 @@ loop_upgrade() {
     'git -C "$USRC_DIR" update-ref refs/heads/main refs/tags/new'
   # bp1's way, 2026-12-16 (docs anfs-jw4h, Log)
   step upgrade "upgrade: back up ~/.config/anfs" "$T_CHECK" "$m" \
-    'rm -rf ~/anfs-upgrade-backup && mkdir ~/anfs-upgrade-backup && cp -a ~/.config/anfs ~/anfs-upgrade-backup/'
+    'rm -rf ~/anfs-upgrade-backup && mkdir ~/anfs-upgrade-backup && cp -aL ~/.config/anfs ~/anfs-upgrade-backup/'
   step upgrade "upgrade: git pull each source" "$T_STEP" "$m" '
     r=0
     for d in ~/.local/share/anfs/sources/*/; do echo "== $d"; git -C "$d" pull --ff-only || r=1; done
