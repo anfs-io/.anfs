@@ -10,5 +10,9 @@ first commit (tag `old`), `new/` the second (tag `new`, and `main`).
 | `stacks/lc-base` | `stack/op` | `stack/1password`, the skill `lcuser/lc-hello` |
 | `packages/hello` | `lc-hello` | the same |
 
+`old/` lists itself under the alias `user`, and its stack names `user/anfs` and `user/hello`: old
+core's install.sh registers `--repo` as `user` (`PPM_USER_REPO_ALIAS`) and installs `user/anfs`,
+so a list naming it otherwise renamed the source and a rerun found no `user/anfs`.
+
 The upgrade loop installs `old` on old core and stack, then moves `main` to `new`, as a push
 would. Nothing here needs credentials. See `../../LIFECYCLE.md`.

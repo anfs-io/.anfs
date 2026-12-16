@@ -155,6 +155,51 @@ EOF
   [[ "$output" != *deleted* ]]
 }
 
+@test "lc_diff_state: the system's and the test's own are review or ignored, never a failure" {
+  states
+  cat >> "$T/before" <<'EOF'
+sys /etc/systemd/system/timers.target.wants/apt-listchanges.timer
+unit session-3.scope
+uunit session-3.scope
+sys /etc/systemd/system/multi-user.target.wants/ssh.service
+EOF
+  cat >> "$T/after" <<'EOF'
+file ./.config/homebrew
+file ./.config/homebrew/trust.json.lock
+proc catatonit
+proc dbus-daemon
+proc curl
+unit netavark-dhcp-proxy.service
+unit netavark-dhcp-proxy.socket
+unit netavark-firewalld-reload.service
+uunit dbus.service
+uunit dbus.socket
+uunit gpg-agent.socket
+uunit gpg-agent-ssh.socket
+uunit keyboxd.socket
+uunit dirmngr.socket
+uunit podman-auto-update.service
+uunit podman.socket
+uunit podman-restart.service
+unit session-9.scope
+EOF
+  run lc_diff_state "$T/before" "$T/after" plain
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'kept\tfile ./.config/homebrew/trust.json.lock'* ]]
+  [[ "$output" == *$'review\tsys /etc/systemd/system/timers.target.wants/apt-listchanges.timer (gone)'* ]]
+  for l in "proc catatonit" "proc dbus-daemon" "unit netavark-dhcp-proxy.service" "unit netavark-dhcp-proxy.socket" \
+           "unit netavark-firewalld-reload.service" "uunit dbus.service" "uunit dbus.socket" "uunit gpg-agent.socket" \
+           "uunit gpg-agent-ssh.socket" "uunit keyboxd.socket" "uunit dirmngr.socket" "uunit podman-auto-update.service" \
+           "uunit podman.socket" "uunit podman-restart.service"; do
+    [[ "$output" == *$'review\t'"$l"* ]] || { echo "not review: $l"; return 1; }
+  done
+  [[ "$output" != *curl* && "$output" != *session-* ]]
+  # a unit file that goes for no system reason is still a deletion
+  [[ "$output" == *$'deleted\tsys /etc/systemd/system/multi-user.target.wants/ssh.service'* ]]
+  # and anfs's own user units stay leftovers
+  [[ "$output" == *$'left\tuunit anfs-rpc.socket'* ]]
+}
+
 @test "lc_diff_state --all: Homebrew, mise and the host keys are leftovers too" {
   states
   run lc_diff_state "$T/before" "$T/after" all
@@ -238,7 +283,10 @@ EOF
   # the URL the lists name is where the loops serve it in the guest, as a git URL: a bare repo's
   # path would be linked as a local source with no files (the onboard loop's first run)
   git -C "$b" show new:packages/anfs/home/.config/anfs/user.yml | grep -qF 'lcuser: {url: "file:///var/tmp/anfs-lifecycle/lcuser.git"}'
-  git -C "$b" show old:packages/anfs/home/.config/anfs/user.list | grep -qxF 'file:///var/tmp/anfs-lifecycle/lcuser.git lcuser'
+  git -C "$b" show old:packages/anfs/home/.config/anfs/user.list | grep -qxF 'file:///var/tmp/anfs-lifecycle/lcuser.git user'
+  # old core registers --repo under the alias user (install_repo, PPM_USER_REPO_ALIAS): the old
+  # list and stack name it so, or a rerun of install.sh finds no user/anfs
+  git -C "$b" show old:stacks/lc-base/stack.yml | grep -qF 'user/anfs, user/hello]'
   # and the loops pass --repo that same URL (install.sh finds the repo's alias by it)
   grep -qF "USRC_DIR=\$LC/lcuser.git; USRC=file://\$USRC_DIR" "$BATS_TEST_DIRNAME/lifecycle"
 }

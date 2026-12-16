@@ -21,7 +21,8 @@ pinned to the old commits by git's environment config (`lc_pin_env`), so the clo
 GitHub's own and the later `git pull` fetches GitHub's main, as bp1's did. Old core cannot install itself on
 a fresh machine (`anfs install system` wants pcm before the stack installs it: fixed in core
 0f664be), so the loop does what a person would have then: `ppm install core/pcm` and install.sh
-again (an `info` row, not a fail). In `remote`, install.sh before core 0.38.4 asks for the
+again (an `info` row, not a fail). The old shape lists lcuser under the alias `user`, as old core's
+install.sh registers `--repo` (fixtures' README). In `remote`, install.sh before core 0.38.4 asks for the
 Homebrew prefix again after a person made it for `agent`; the loop then has the person run
 Homebrew's installer as `agent` and records a snag.
 
@@ -78,7 +79,7 @@ anfs work run <job> anfs-dev -- packages/dev/tests/lifecycle --local onboard rei
 | `snags.txt` | one line per snag: a step that failed or timed out, a warning a step printed, each thing implode left or deleted. File each: `chorus new item --kind bug --unit <unit> "<line>"` |
 | `logs/<loop>/NN-<step>.log` | each step's output |
 | `<loop>-before.state`, `*-after-implode.state` | the guest's state (lifecycle.bash, `LC_STATE_SCRIPT`) |
-| `<loop>-leftovers.tsv` | the diff, a class per line: `left` (fails), `deleted` (fails), `kept` (implode keeps it on purpose: Homebrew and yq, mise, mise's tools, podman's storage, GitHub's host keys, spaces), `review` (system software and its units, repositories and keys: install.sh's prerequisites and the distro's podman stay with the system; read them) |
+| `<loop>-leftovers.tsv` | the diff, a class per line: `left` (fails), `deleted` (fails), `kept` (implode keeps it on purpose: Homebrew and yq, mise, mise's tools, podman's storage, GitHub's host keys, spaces), `review` (system software and its units, repositories and keys: install.sh's prerequisites and the distro's podman stay with the system, with the user units and processes podman's apt dependencies bring (dbus, gpg-agent, keyboxd, dirmngr, podman-*, catatonit) and netavark's units; and, marked `(gone)`, what the system removed meanwhile (apt-listchanges's timer link); read them). The test's own processes (curl) and its ssh session's `session-N.scope` are not counted; Homebrew's `~/.config/homebrew/trust.json.lock` is `kept` |
 | `*.fp` | the fingerprints reinstall compares (packages, stacks, skills, sources, `~/.config/anfs`, user units) |
 | `upgrade-old.txt` | what the old install was (versions, lists, packages), before the upgrade |
 

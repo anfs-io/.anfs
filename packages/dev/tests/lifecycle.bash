@@ -173,22 +173,31 @@ done
 ps -u "$(id -un)" -o comm= 2>/dev/null | sort -u | sed "s/^/proc /"
 '
 
-# Lines that change by themselves: never a leftover, never a deletion
-LC_VOLATILE_RE='^(file|link) \./(\.bash_history|\.sudo_as_admin_successful|\.lesshst|\.wget-hsts|\.viminfo|\.python_history)( |$)|^proc (bash|sh|dash|sshd|sshd-session|ps|sort|find|sed|awk|grep|cut|uniq|head|tail|tr|cat|xargs|tee|env|sudo|timeout|sleep|sha256sum|dpkg-query|loginctl|systemctl|systemd|\(sd-pam\)|brew|ruby|getent|id|comm|portable-ruby)$|^urun .*(\.slice|\.scope)$|^urun (dbus|pipewire|wireplumber|gpg-agent|dirmngr|keyboxd)'
+# Lines that change by themselves: never a leftover, never a deletion. The test's own processes
+# (its shells, curl, the state script's tools) and its ssh session's scope (session-N.scope, gone
+# when the session ends) included
+LC_VOLATILE_RE='^(file|link) \./(\.bash_history|\.sudo_as_admin_successful|\.lesshst|\.wget-hsts|\.viminfo|\.python_history)( |$)|^proc (bash|sh|dash|sshd|sshd-session|ps|sort|find|sed|awk|grep|cut|uniq|head|tail|tr|cat|xargs|tee|env|sudo|timeout|sleep|sha256sum|dpkg-query|loginctl|systemctl|systemd|\(sd-pam\)|brew|ruby|getent|id|comm|portable-ruby|curl)$|^urun .*(\.slice|\.scope)$|^u?unit session-[^ ]*\.scope$|^urun (dbus|pipewire|wireplumber|gpg-agent|dirmngr|keyboxd)'
 
 # What a plain implode keeps on purpose (core: anfs implode's last list; roundtrip's IGNORE_RE):
 # Homebrew and its base formulas, mise and its tools, podman's storage, GitHub's host keys, the
-# bootstrap record, the XDG directories install.sh made, and space contents
-LC_KEPT_RE='^(file|link) \./(\.cache|\.local|\.local/share|\.local/state|\.config|\.ssh|\.ssh/known_hosts|\.config/ruby|\.config/ruby/default-gems)( |$)|^(file|link) \./(\.cache/(Homebrew|mise|aube|sigstore-rust|containers)|\.homebrew|\.npm|\.rustup|\.cargo|\.local/share/(mise|containers)|\.cache/containers|\.local/state/mise|\.local/state/anfs|\.config/mise|spaces)(/| |$)|^brew (yq|mise|bash)$|^sys /home/linuxbrew( |/|$)'
+# bootstrap record, the XDG directories install.sh made, space contents, and Homebrew's own lock
+# (~/.config/homebrew/trust.json.lock, brew writes it)
+LC_KEPT_RE='^(file|link) \./(\.cache|\.local|\.local/share|\.local/state|\.config|\.ssh|\.ssh/known_hosts|\.config/ruby|\.config/ruby/default-gems)( |$)|^(file|link) \./(\.cache/(Homebrew|mise|aube|sigstore-rust|containers)|\.homebrew|\.npm|\.rustup|\.cargo|\.local/share/(mise|containers)|\.cache/containers|\.local/state/mise|\.local/state/anfs|\.config/mise|spaces)(/| |$)|^(file|link) \./\.config/homebrew(/trust\.json\.lock)?( |$)|^brew (yq|mise|bash)$|^sys /home/linuxbrew( |/|$)'
 # implode --all keeps only the XDG directories (once something else lives there) and spaces
 LC_KEPT_ALL_RE='^(file|link) \./(\.config|\.local|\.local/share)( |$)|^(file|link) \./spaces(/| |$)'
 # Reported for a person to read, not failed: system software and its units (install.sh's
-# prerequisites and the distro's podman stay with the system), their repositories and keys
-LC_REVIEW_RE='^(apt|unit|shell) |^sys /(etc/apt|usr/share/keyrings)/'
+# prerequisites and the distro's podman stay with the system), their repositories and keys; the
+# user units and processes podman's apt dependencies bring (dbus, gnupg's agents, podman's own;
+# catatonit is podman's pause process); netavark's units however they show
+LC_REVIEW_RE='^(apt|unit|shell) |^sys /(etc/apt|usr/share/keyrings)/|^sys /etc/systemd/system/(.*/)?netavark-|^(uunit|urun) (dbus|gpg-agent|keyboxd|dirmngr|podman)[-.@]|^proc (catatonit|dbus-daemon)$'
+# Gone after implode but not implode's doing, reported for review: Debian's apt-listchanges reacts
+# to apt installing podman's dependencies (its timer's wants link)
+LC_DELETED_REVIEW_RE='^(sys /etc/systemd/system/(.*/)?apt-listchanges\.|u?unit apt-listchanges\.)'
 
 # lc_diff_state <before> <after> [plain|all]: what changed, one "<class>\t<line>" each. Classes:
-# left (added, unexpected: the run fails), kept (added on purpose), review (added system software:
-# read it), deleted (was there before and is gone: fails; a process that ended is not)
+# left (added, unexpected: the run fails), kept (added on purpose), review (added system software,
+# or gone by the system's doing, "<line> (gone)": read it), deleted (was there before and is gone:
+# fails; a process that ended is not)
 lc_diff_state() {
   local before="$1" after="$2" mode="${3:-plain}" kept="$LC_KEPT_RE" line
   [[ "$mode" == all ]] && kept="$LC_KEPT_ALL_RE"
@@ -203,7 +212,9 @@ lc_diff_state() {
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
     [[ "$line" =~ ^(proc|urun|linger)\  ]] && continue
-    printf 'deleted\t%s\n' "$line"
+    if [[ "$line" =~ $LC_DELETED_REVIEW_RE ]]; then printf 'review\t%s (gone)\n' "$line"
+    else printf 'deleted\t%s\n' "$line"
+    fi
   done < <(comm -23 <(grep -Ev "$LC_VOLATILE_RE" "$before" | LC_ALL=C sort -u) \
                     <(grep -Ev "$LC_VOLATILE_RE" "$after" | LC_ALL=C sort -u))
 }
