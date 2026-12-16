@@ -109,14 +109,16 @@ lc_run() {
 # lc_warnings <loop> <step> <log>: each warning a step printed is a snag to read (bp1's install.sh
 # printed two that were wrong). Homebrew's and apt's own chatter is not ours.
 lc_warnings() {
-  local loop="$1" step="$2" log="$3" line
+  local loop="$1" step="$2" log="$3" line w
   [[ -f "$log" ]] || return 0
-  while IFS= read -r line; do
-    lc_snag "$loop" "$step warned: $(printf '%s' "$line" | cut -c1-200)"
-  done < <(sed 's/\x1b\[[0-9;]*m//g' "$log" \
+  w=$(sed 's/\x1b\[[0-9;]*m//g' "$log" \
     | grep -E '^[[:space:]]*(warning|warn|WARNING|!!)[: ]' \
     | grep -Ev '^[[:space:]]*(Warning: (No available formula|Treating|You are using|.*is already installed)|WARNING: apt does not have a stable CLI)' \
-    | sort -u | head -n 20)
+    | sort -u)
+  [[ -n "$w" ]] || return 0
+  while IFS= read -r line; do
+    lc_snag "$loop" "$step warned: $(printf '%s' "$line" | cut -c1-200)"
+  done < <(head -n 20 <<<"$w")
 }
 
 # lc_table: the results as a table, a TOTAL per loop (the sum of its steps' times; FAIL when any
@@ -180,16 +182,19 @@ LC_VOLATILE_RE='^(file|link) \./(\.bash_history|\.sudo_as_admin_successful|\.les
 
 # What a plain implode keeps on purpose (core: anfs implode's last list; roundtrip's IGNORE_RE):
 # Homebrew and its base formulas, mise and its tools, podman's storage, GitHub's host keys, the
-# bootstrap record, the XDG directories install.sh made, space contents, and Homebrew's own lock
-# (~/.config/homebrew/trust.json.lock, brew writes it)
-LC_KEPT_RE='^(file|link) \./(\.cache|\.local|\.local/share|\.local/state|\.config|\.ssh|\.ssh/known_hosts|\.config/ruby|\.config/ruby/default-gems)( |$)|^(file|link) \./(\.cache/(Homebrew|mise|aube|sigstore-rust|containers)|\.homebrew|\.npm|\.rustup|\.cargo|\.local/share/(mise|containers)|\.cache/containers|\.local/state/mise|\.local/state/anfs|\.config/mise|spaces)(/| |$)|^(file|link) \./\.config/homebrew(/trust\.json\.lock)?( |$)|^brew (yq|mise|bash)$|^sys /home/linuxbrew( |/|$)'
+# bootstrap record, the XDG directories install.sh made, space contents, and Homebrew's own trust
+# file and its lock (~/.config/homebrew/trust.json{,.lock}, brew writes them)
+LC_KEPT_RE='^(file|link) \./(\.cache|\.local|\.local/share|\.local/state|\.config|\.ssh|\.ssh/known_hosts|\.config/ruby|\.config/ruby/default-gems)( |$)|^(file|link) \./(\.cache/(Homebrew|mise|aube|sigstore-rust|containers)|\.homebrew|\.npm|\.rustup|\.cargo|\.local/share/(mise|containers)|\.cache/containers|\.local/state/mise|\.local/state/anfs|\.config/mise|spaces)(/| |$)|^(file|link) \./\.config/homebrew(/trust\.json(\.lock)?)?( |$)|^brew (yq|mise|bash)$|^sys /home/linuxbrew( |/|$)'
 # implode --all keeps only the XDG directories (once something else lives there) and spaces
 LC_KEPT_ALL_RE='^(file|link) \./(\.config|\.local|\.local/share)( |$)|^(file|link) \./spaces(/| |$)'
 # Reported for a person to read, not failed: system software and its units (install.sh's
 # prerequisites and the distro's podman stay with the system), their repositories and keys; the
 # user units and processes podman's apt dependencies bring (dbus, gnupg's agents, podman's own;
-# catatonit is podman's pause process); netavark's units however they show
-LC_REVIEW_RE='^(apt|unit|shell) |^sys /(etc/apt|usr/share/keyrings)/|^sys /etc/systemd/system/(.*/)?netavark-|^(uunit|urun) (dbus|gpg-agent|keyboxd|dirmngr|podman)[-.@]|^proc (catatonit|dbus-daemon)$'
+# catatonit is podman's pause process); netavark's units however they show, and the wants
+# directories the distro's units are linked into (default.target.wants, firewalld.service.wants:
+# netavark's firewalld-reload). Not ~/.config/systemd/user: anfs's own units' (anfs-nats, anfs-rpc)
+# and podman.socket's enable makes its *.target.wants, which core's remove must prune: a leftover
+LC_REVIEW_RE='^(apt|unit|shell) |^sys /(etc/apt|usr/share/keyrings)/|^sys /etc/systemd/system/(.*/)?netavark-|^sys /etc/systemd/system/(default\.target|firewalld\.service)\.wants$|^(uunit|urun) (dbus|gpg-agent|keyboxd|dirmngr|podman)[-.@]|^proc (catatonit|dbus-daemon)$'
 # Gone after implode but not implode's doing, reported for review: Debian's apt-listchanges reacts
 # to apt installing podman's dependencies (its timer's wants link)
 LC_DELETED_REVIEW_RE='^(sys /etc/systemd/system/(.*/)?apt-listchanges\.|u?unit apt-listchanges\.)'
@@ -222,7 +227,7 @@ lc_diff_state() {
 # lc_leftovers <loop> <before> <after> <plain|all> <out>: the diff written to <out>, a row for
 # each class, a snag per unexpected line (left, deleted; ~/.ssh's own row). Returns 1 on any.
 lc_leftovers() {
-  local loop="$1" before="$2" after="$3" mode="$4" out="$5" n status=0 line class
+  local loop="$1" before="$2" after="$3" mode="$4" out="$5" n status=0 line class rows
   lc_diff_state "$before" "$after" "$mode" > "$out"
   if grep -Eq $'^(left|deleted)\tssh ' "$out"; then
     lc_record "$loop" "implode: ~/.ssh untouched" fail 0 "$(grep -Ec $'^(left|deleted)\tssh ' "$out") file(s) changed (see $out)"
@@ -235,10 +240,11 @@ lc_leftovers() {
     if (( n > 0 )); then
       lc_record "$loop" "implode: nothing $class" fail 0 "$n line(s) (see $out)"
       status=1
+      rows=$(grep "^$class"$'\t' "$out")
       while IFS=$'\t' read -r _ line; do
         [[ "$line" == ssh\ * ]] && continue
         lc_snag "$loop" "implode $([[ $class == left ]] && echo left || echo deleted): $line"
-      done < <(grep "^$class"$'\t' "$out" | head -n 40)
+      done < <(head -n 40 <<<"$rows")
     else
       lc_record "$loop" "implode: nothing $class" pass 0
     fi
@@ -257,8 +263,8 @@ lc_leftovers() {
 # "other <message>"; nothing when the log asks for nothing
 lc_sudo_request() {
   local msg
-  msg=$(sed 's/\x1b\[[0-9;]*m//g' "$1" 2>/dev/null \
-    | grep -E 'needs sudo|sudo is required|it needs sudo' | head -n 1) || true
+  msg=$(sed 's/\x1b\[[0-9;]*m//g' "$1" 2>/dev/null | grep -E 'needs sudo|sudo is required|it needs sudo') || true
+  msg=$(head -n 1 <<<"$msg")
   [[ -n "$msg" ]] || return 0
   if [[ "$msg" =~ ask\ an\ admin\ to\ install:\ (.*)\ \(it\ needs\ sudo ]] ||
      [[ "$msg" =~ ask\ an\ admin\ to\ install:\ (.*)$ ]]; then

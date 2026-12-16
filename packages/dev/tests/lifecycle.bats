@@ -165,7 +165,14 @@ sys /etc/systemd/system/multi-user.target.wants/ssh.service
 EOF
   cat >> "$T/after" <<'EOF'
 file ./.config/homebrew
+file ./.config/homebrew/trust.json
 file ./.config/homebrew/trust.json.lock
+file ./.config/systemd
+file ./.config/systemd/user
+file ./.config/systemd/user/default.target.wants
+sys /etc/systemd/system/default.target.wants
+sys /etc/systemd/system/firewalld.service.wants
+sys /etc/systemd/system/firewalld.service.wants/netavark-firewalld-reload.service
 proc catatonit
 proc dbus-daemon
 proc curl
@@ -186,18 +193,23 @@ EOF
   run lc_diff_state "$T/before" "$T/after" plain
   [ "$status" -eq 0 ]
   [[ "$output" == *$'kept\tfile ./.config/homebrew/trust.json.lock'* ]]
+  [[ "$output" == *$'kept\tfile ./.config/homebrew/trust.json'$'\n'* ]]
   [[ "$output" == *$'review\tsys /etc/systemd/system/timers.target.wants/apt-listchanges.timer (gone)'* ]]
   for l in "proc catatonit" "proc dbus-daemon" "unit netavark-dhcp-proxy.service" "unit netavark-dhcp-proxy.socket" \
            "unit netavark-firewalld-reload.service" "uunit dbus.service" "uunit dbus.socket" "uunit gpg-agent.socket" \
            "uunit gpg-agent-ssh.socket" "uunit keyboxd.socket" "uunit dirmngr.socket" "uunit podman-auto-update.service" \
-           "uunit podman.socket" "uunit podman-restart.service"; do
+           "uunit podman.socket" "uunit podman-restart.service" "sys /etc/systemd/system/default.target.wants" \
+           "sys /etc/systemd/system/firewalld.service.wants" \
+           "sys /etc/systemd/system/firewalld.service.wants/netavark-firewalld-reload.service"; do
     [[ "$output" == *$'review\t'"$l"* ]] || { echo "not review: $l"; return 1; }
   done
   [[ "$output" != *curl* && "$output" != *session-* ]]
   # a unit file that goes for no system reason is still a deletion
   [[ "$output" == *$'deleted\tsys /etc/systemd/system/multi-user.target.wants/ssh.service'* ]]
-  # and anfs's own user units stay leftovers
+  # and anfs's own user units stay leftovers, with the wants directories their enable made (core's
+  # remove is to prune them)
   [[ "$output" == *$'left\tuunit anfs-rpc.socket'* ]]
+  [[ "$output" == *$'left\tfile ./.config/systemd/user/default.target.wants'* ]]
 }
 
 @test "lc_diff_state --all: Homebrew, mise and the host keys are leftovers too" {
@@ -303,6 +315,22 @@ EOF
 @test "the guest scripts parse" {
   bash -n <<< "$LC_STATE_SCRIPT"
   bash -n "$BATS_TEST_DIRNAME/lifecycle"
+}
+
+@test "pipefail: no early-exit reader (grep -q, grep -m, head) is fed by a pipe" {
+  # why: the writer dies of SIGPIPE once the reader quits at its match, and pipefail fails the
+  # step that matched (anfs-9zu7: anfs list | grep -Eq, exit 141)
+  run bash -c 'set -o pipefail; seq 1 200000 | grep -q "^1$"'
+  [ "$status" -eq 141 ]
+  run bash -c 'set -o pipefail; l=$(seq 1 200000); grep -q "^1$" <<<"$l"'
+  [ "$status" -eq 0 ]
+  # the loops' own and the guest's scripts, comments aside
+  local re='^[^#]*\|[[:space:]]*(head([[:space:]]|$)|grep[[:space:]]([^|]*[[:space:]])?(-[A-Za-z]*[qm][A-Za-z]*|--(quiet|silent|max-count)))'
+  # the pattern finds the forms it is for
+  printf '%s\n' 'anfs list | grep -Eq "^x"' 't --version | grep -qw v' 'find ~ | head -n 20' 'a | grep -m1 x' > "$T/bad"
+  [ "$(grep -cE "$re" "$T/bad")" -eq 4 ]
+  run grep -nE "$re" "$BATS_TEST_DIRNAME/lifecycle" "$BATS_TEST_DIRNAME/lifecycle.bash" "$BATS_TEST_DIRNAME/roundtrip-sources"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
 }
 
 @test "lifecycle: --help, an unknown argument is 64, no pmm is 1" {

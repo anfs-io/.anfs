@@ -28,7 +28,9 @@
 # Prints a table, a row per step with its time and a TOTAL per loop, then the snags: one line
 # each, to file (chorus new item). Exit 0 when every loop passed. Needs pmm and the debian-13
 # image (pmm image build debian-13), git, tar; the guest needs the network (GitHub, Homebrew, apt).
-# Guest scripts are single-quoted on purpose: they expand in the guest
+# Guest scripts are single-quoted on purpose: they expand in the guest. Under pipefail (here and
+# in every guest step) an early-exit reader (grep -q, grep -m, head) is never fed by a pipe: its
+# writer would die of SIGPIPE (141) and fail a step that matched; capture, then read the string
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -185,7 +187,7 @@ checks() {
     'f=$(ls -d ~/.config/anfs/*.list ~/.config/anfs/anfs.conf 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
   step "$loop" "check: anfs src show lcuser" "$T_CHECK" "$m" 'anfs src show lcuser'
   step "$loop" "check: lc-base installed" "$T_CHECK" "$m" \
-    'anfs list | grep -Eq "^lcuser/lc-base[[:space:]]+installed" || { anfs list; exit 1; }'
+    'l=$(anfs list) || { echo "$l"; exit 1; }; grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" || { echo "$l"; exit 1; }'
   step "$loop" "check: lc-hello runs" "$T_CHECK" "$m" 'lc-hello | grep "hello from lcuser"'
   step "$loop" "check: skill lcuser/lc-hello ok" "$T_CHECK" "$m" \
     'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"lcuser/lc-hello\")" || { psm ls; exit 1; }'
@@ -193,7 +195,7 @@ checks() {
   step "$loop" "check: the tools answer" "$T_CHECK" "$m" \
     'anfs src list && ppm list >/dev/null && pcm ls && psm ls >/dev/null && wsm ls'
   step "$loop" "check: no dangling link in ~" "$T_CHECK" "$m" \
-    'd=$(find ~ -xdev -xtype l ! -path "*/.cache/*" 2>/dev/null | head -n 20); [ -z "$d" ] || { echo "$d"; exit 1; }'
+    'd=$(find ~ -xdev -xtype l ! -path "*/.cache/*" 2>/dev/null); [ -z "$d" ] || { head -n 20 <<<"$d"; exit 1; }'
   }
 }
 
@@ -319,8 +321,8 @@ loop_upgrade() {
       [ "$(git -C $d rev-parse HEAD)" = "$(git -C $d rev-parse origin/main)" ] || r=1; done; exit $r'
   step upgrade "check: anfs and ppm are main's versions" "$T_CHECK" "$m" '
     s=~/.local/share/anfs/sources/core/packages; r=0
-    for t in anfs ppm; do v=$(yq .version $s/$t/package.yml); echo "$t: main $v, runs $($t --version)"
-      $t --version | grep -qw "$v" || r=1; done; exit $r'
+    for t in anfs ppm; do v=$(yq .version $s/$t/package.yml); o=$($t --version); echo "$t: main $v, runs $o"
+      grep -qw "$v" <<<"$o" || r=1; done; exit $r'
   step upgrade "check: no pre-psm skill dirs in ~/.claude/skills" "$T_CHECK" "$m" '
     d=$(find ~/.claude/skills -mindepth 1 -maxdepth 1 ! -type l 2>/dev/null); [ -z "$d" ] || { echo "$d"; exit 1; }'
 }
@@ -378,8 +380,9 @@ loop_remote() {
   checks remote "$m"
   step remote "linger (user services outlive the session)" "$T_CHECK" "$m" '
     l=$(loginctl show-user "$(id -un)" -p Linger --value); echo "linger: $l"
-    systemctl --user list-units --state=running --no-legend --plain | grep -Ev "\.(slice|scope)|dbus" || true
-    [ "$l" = yes ] || ! systemctl --user list-units --state=running --no-legend --plain | grep -Eq "anfs|nats|chorus|pcm"'
+    u=$(systemctl --user list-units --state=running --no-legend --plain)
+    grep -Ev "\.(slice|scope)|dbus" <<<"$u" || true
+    [ "$l" = yes ] || ! grep -Eq "anfs|nats|chorus|pcm" <<<"$u"'
 
   # implode from inside, as an agent would: the session it runs in must survive it
   implode_step remote "$m"
@@ -387,8 +390,7 @@ loop_remote() {
   if g "$m" 'command -v claude' </dev/null >/dev/null 2>&1; then
     lc_record remote "implode and the agent" info 0 "claude is still installed"
   else
-    lc_record remote "implode and the agent" info 0 "claude is gone: implode removes the agent that runs it"
-    lc_snag remote "implode from inside an agent's session removes that agent (stack/claude); read its log for a warning: $LC_STEP_LOG"
+    lc_record remote "implode and the agent" info 0 "claude is gone, as expected: implode removes stack/claude, the agent that runs it"
   fi
   state remote "$m" "$LC_OUT/remote-after-implode.state"
   lc_leftovers remote "$LC_OUT/remote-before.state" "$LC_OUT/remote-after-implode.state" \
