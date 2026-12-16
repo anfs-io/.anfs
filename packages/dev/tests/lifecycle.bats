@@ -194,6 +194,8 @@ EOF
   [ "$(lc_sudo_request "$T/a")" = "apt build-essential procps file" ]
   echo "ppm: Installing system packages needs sudo; ask an admin to install: create the Homebrew prefix (it needs sudo: run it in a terminal, or set SUDO_ASKPASS)" > "$T/b"
   [ "$(lc_sudo_request "$T/b")" = prefix ]
+  echo "ppm: Installing Homebrew needs sudo; ask an admin to create the Homebrew prefix for agent: sudo mkdir -p /home/linuxbrew/.linuxbrew && sudo chown -R agent /home/linuxbrew (then run this again) (it needs sudo: run it in a terminal, or set SUDO_ASKPASS)" > "$T/b2"
+  [ "$(lc_sudo_request "$T/b2")" = prefix ]
   echo "anfs: sudo is required to install Homebrew" > "$T/c"
   [ "$(lc_sudo_request "$T/c")" = prefix ]
   echo "ppm: registering the shell needs sudo to write /etc/shells" > "$T/d"
@@ -233,8 +235,12 @@ EOF
   git -C "$b" show old:stacks/lc-base/stack.yml | grep -q stack/op
   git -C "$b" show new:stacks/lc-base/stack.yml | grep -q stack/1password
   git -C "$b" ls-tree new packages/hello/home/.local/bin/lc-hello | grep -q '^100755'
-  # the URL the lists name is where the loops serve it in the guest
-  git -C "$b" show new:packages/anfs/home/.config/anfs/user.yml | grep -q 'lcuser: {url: /var/tmp/anfs-lifecycle/lcuser.git}'
+  # the URL the lists name is where the loops serve it in the guest, as a git URL: a bare repo's
+  # path would be linked as a local source with no files (the onboard loop's first run)
+  git -C "$b" show new:packages/anfs/home/.config/anfs/user.yml | grep -qF 'lcuser: {url: "file:///var/tmp/anfs-lifecycle/lcuser.git"}'
+  git -C "$b" show old:packages/anfs/home/.config/anfs/user.list | grep -qxF 'file:///var/tmp/anfs-lifecycle/lcuser.git lcuser'
+  # and the loops pass --repo that same URL (install.sh finds the repo's alias by it)
+  grep -qF "USRC_DIR=\$LC/lcuser.git; USRC=file://\$USRC_DIR" "$BATS_TEST_DIRNAME/lifecycle"
 }
 
 @test "the fixture's YAML parses" {

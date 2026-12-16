@@ -96,7 +96,7 @@ for b in /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
   if [ -x "$b" ]; then eval "$("$b" shellenv)"; break; fi
 done
 export DEBIAN_FRONTEND=noninteractive NONINTERACTIVE=1 PMM_INSTALL=validate
-LC='"$LC"'; USRC=$LC/lcuser.git
+LC='"$LC"'; USRC_DIR=$LC/lcuser.git; USRC=file://$USRC_DIR
 '
 
 VIA=pmm GUSER=""   # how g reaches the guest: pmm exec as the image's user, or ssh as GUSER
@@ -266,11 +266,25 @@ loop_upgrade() {
     git -C $LC/pin/core.git update-ref refs/heads/main '"$CORE_OLD"'
     git clone -q --bare https://github.com/anfs-io/stack $LC/pin/stack.git
     git -C $LC/pin/stack.git update-ref refs/heads/main '"$STACK_OLD"'
-    git -C "$USRC" update-ref refs/heads/main refs/tags/old' || return 1
+    git -C "$USRC_DIR" update-ref refs/heads/main refs/tags/old' || return 1
   step upgrade "old: clone core (bp1's first install)" "$T_STEP" "$m" "$pin"'
     git clone -q https://github.com/anfs-io/system ~/.local/share/anfs/sources/core' || return 1
-  step upgrade "old: install.sh --repo lcuser" "$T_INSTALL" "$m" "$pin"'
-    bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"' || return 1
+  # Old core cannot install itself on a fresh machine: its last step, anfs install system, wants
+  # pcm before the stack's own packages put it there (fixed in core 0f664be, 2026-12-13). bp1 was
+  # never fresh at that commit; a person then would install core/pcm and run install.sh again.
+  LC_EXPECT=69 step upgrade "old: install.sh --repo lcuser" "$T_INSTALL" "$m" "$pin"'
+    bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"'
+  case "$?" in
+    0) ;;
+    69) grep -q "pcm is not installed, and the stack has containers" "$LC_STEP_LOG" || {
+          lc_record upgrade "old: install.sh exit 69" fail 0 "not old core's known one (log: $LC_STEP_LOG)"; return 1; }
+        lc_record upgrade "old core: anfs install system wants pcm first" info 0 "old core's own, fixed in core 0f664be: core/pcm by hand, install.sh again"
+        step upgrade "old: ppm install core/pcm (a person, then)" "$T_INSTALL" "$m" "$pin"'
+          ppm install core/pcm' || return 1
+        step upgrade "old: install.sh --repo lcuser (again)" "$T_INSTALL" "$m" "$pin"'
+          bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"' || return 1 ;;
+    *) return 1 ;;
+  esac
   step upgrade "old: anfs install lc-base" "$T_INSTALL" "$m" "$pin"'
     anfs install -y lc-base'
   step upgrade "old: core and stack still at the pinned commits" "$T_CHECK" "$m" '
@@ -284,7 +298,7 @@ loop_upgrade() {
   # Time passes: GitHub has main again (no $pin from here on), and the user source's main moves
   # to its new shape, as the person's push would
   step upgrade "lcuser's main moves to its new shape" "$T_CHECK" "$m" \
-    'git -C "$USRC" update-ref refs/heads/main refs/tags/new'
+    'git -C "$USRC_DIR" update-ref refs/heads/main refs/tags/new'
   # bp1's way, 2026-12-16 (docs anfs-jw4h, Log)
   step upgrade "upgrade: back up ~/.config/anfs" "$T_CHECK" "$m" \
     'rm -rf ~/anfs-upgrade-backup && mkdir ~/anfs-upgrade-backup && cp -a ~/.config/anfs ~/anfs-upgrade-backup/'
@@ -312,7 +326,7 @@ loop_upgrade() {
 }
 
 loop_remote() {
-  local m="$PREFIX-remote" round rc req what
+  local m="$PREFIX-remote" round rc req what made_prefix=""
   fresh remote "$m" || return 1
   # The hands-off user: the image's ssh key, and no sudo at all, as on a host the person is away from
   lc_run remote "a user with no sudo (agent), ssh by key" "$T_CHECK" groot "$m" '
@@ -340,8 +354,18 @@ loop_remote() {
       case "$req" in
         apt\ *) what="apt-get install -y ${req#apt }"
                 lc_run remote "person: $what" "$T_STEP" groot "$m" "apt-get update -q && DEBIAN_FRONTEND=noninteractive $what" || return 1 ;;
-        prefix) lc_run remote "person: create the Homebrew prefix for agent" "$T_CHECK" groot "$m" \
-                  'mkdir -p /home/linuxbrew/.linuxbrew && chown -R agent:agent /home/linuxbrew' || return 1 ;;
+        prefix)
+          if [[ -n "${made_prefix:-}" ]]; then
+            # install.sh before core 0.38.4 wants bin/brew, not the prefix: asked again, the
+            # person installs Homebrew into it as agent (no sudo needed for a prefix agent owns)
+            lc_snag remote "install.sh asks again for the Homebrew prefix a person made (fixed in core 0.38.4, f84ad45: a writable empty prefix is created)"
+            lc_run remote "person: Homebrew's installer as agent, into its prefix" "$T_INSTALL" groot "$m" \
+              'runuser -u agent -- env NONINTERACTIVE=1 HOME=/home/agent bash -c "cd && curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh | bash"' || return 1
+          else
+            lc_run remote "person: create the Homebrew prefix for agent" "$T_CHECK" groot "$m" \
+              'mkdir -p /home/linuxbrew/.linuxbrew && chown -R agent:agent /home/linuxbrew' || return 1
+            made_prefix=1
+          fi ;;
         *) lc_record remote "$name: sudo need reported" fail 0 "exit 77 but no request read from it (${req:-nothing}): $LC_STEP_LOG"
            return 1 ;;
       esac

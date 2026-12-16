@@ -14,9 +14,16 @@ with its time, a TOTAL per loop, then the snags, one line each, ready to file.
 
 The user source, `lcuser`, is `fixtures/lifecycle/` (its README): built on the host into a git
 repo and copied to the guest's `/var/tmp/anfs-lifecycle/lcuser.git`, so no credentials are
-needed. GitHub's core and stack are reached anonymously (they are public); in `upgrade` they are
+needed. It is given as `file:///var/tmp/anfs-lifecycle/lcuser.git`, a git URL, so anfs clones it
+and pulls it as it would GitHub's: a bare repository's path would be linked as a local source with
+no files in it (core 0.38.4 refuses one, naming its file:// URL). GitHub's core and stack are reached anonymously (they are public); in `upgrade` they are
 pinned to the old commits by git's environment config (`lc_pin_env`), so the clones' remotes are
-GitHub's own and the later `git pull` fetches GitHub's main, as bp1's did.
+GitHub's own and the later `git pull` fetches GitHub's main, as bp1's did. Old core cannot install itself on
+a fresh machine (`anfs install system` wants pcm before the stack installs it: fixed in core
+0f664be), so the loop does what a person would have then: `ppm install core/pcm` and install.sh
+again (an `info` row, not a fail). In `remote`, install.sh before core 0.38.4 asks for the
+Homebrew prefix again after a person made it for `agent`; the loop then has the person run
+Homebrew's installer as `agent` and records a snag.
 
 ## Running it on Sapphire
 
