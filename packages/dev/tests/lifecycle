@@ -108,7 +108,9 @@ g() {   # g <machine> <script>: in the guest, as its user
     pmm exec "$1" -- bash -c "$PREAMBLE$2"
   fi
 }
-groot() { pmm exec -u root "$1" -- bash -c "$2"; }   # groot <machine> <script>: as root
+# as root, through the image's default user and its passwordless sudo: a cloud image (debian-13)
+# authorizes pmm's key for that user only, never for root over ssh
+groot() { pmm exec "$1" -- sudo -n bash -c "$2"; }   # groot <machine> <script>: as root
 # put <machine> <host dir> <guest dir>: a copy, through the same way in as g
 put() {
   local m="$1" src="$2" dest="$3"
@@ -132,7 +134,7 @@ fresh() {
     image="$1" m="$2"; shift 2
     pmm run --name "$m" "$@" "$image" || exit 1
     for _ in $(seq 1 120); do pmm exec "$m" -- true 2>/dev/null && break; sleep 5; done
-    pmm exec -u root "$m" -- sh -c "cloud-init status --wait >/dev/null; s=\$?; [ \$s -eq 0 ] || [ \$s -eq 2 ]"
+    pmm exec "$m" -- sudo -n sh -c "cloud-init status --wait >/dev/null; s=\$?; [ \$s -eq 0 ] || [ \$s -eq 2 ]"
   ' _ "$IMAGE" "$m" "${PMM_RUN_ARGS[@]}"
 }
 
