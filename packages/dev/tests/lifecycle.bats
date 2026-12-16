@@ -355,6 +355,17 @@ EOF
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
 }
 
+@test "apt and dpkg as root wait for the dpkg lock (unattended-upgrades holds it on a fresh guest)" {
+  # why: run 7's remote person step, apt-get install exit 100: the guest's unattended-upgrades
+  # held the lock. Every apt-get call the script makes is LC_APT_GET's, which waits 600 s for it
+  [[ "$LC_APT_GET" == "apt-get -o DPkg::Lock::Timeout=600" ]]
+  # no other apt, apt-get or dpkg call (dpkg-query only reads, with no lock), comments aside
+  local re='^[^#]*(^|[^-[:alnum:]_])(apt|apt-get|dpkg)([[:space:]]+-[^q]|[[:space:]]+(install|update|upgrade|remove|purge|--configure))'
+  run bash -c "grep -nE '$re' \"\$@\" | grep -v 'DPkg::Lock::Timeout=600'" _ \
+    "$BATS_TEST_DIRNAME/lifecycle" "$BATS_TEST_DIRNAME/lifecycle.bash" "$BATS_TEST_DIRNAME/roundtrip-sources"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+}
+
 @test "lifecycle: --help, an unknown argument is 64, no pmm is 1" {
   run "$BATS_TEST_DIRNAME/lifecycle" --help
   [ "$status" -eq 0 ]

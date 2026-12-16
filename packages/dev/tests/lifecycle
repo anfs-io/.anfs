@@ -264,7 +264,7 @@ loop_upgrade() {
   pin=$(lc_pin_env "$LC/pin" core=anfs-io/system stack=anfs-io/stack)
   fresh upgrade "$m" || return 1
   stage_guest upgrade "$m" || return 1
-  lc_run upgrade "git (as bp1 had)" "$T_STEP" groot "$m" 'apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git' || return 1
+  lc_run upgrade "git (as bp1 had)" "$T_STEP" groot "$m" "$LC_APT_GET update -q && DEBIAN_FRONTEND=noninteractive $LC_APT_GET install -y -q git" || return 1
   # GitHub's core and stack as they were on 2026-11-29, served from bare repos in the guest; the
   # clones' remotes stay GitHub's (git's environment config redirects them while $pin is set)
   step upgrade "pin core and stack at ${CORE_OLD:0:7}, ${STACK_OLD:0:7}" "$T_STEP" "$m" '
@@ -384,8 +384,8 @@ loop_remote() {
       (( rc == 77 )) || return 1
       req=$(lc_sudo_request "$LC_STEP_LOG")
       case "$req" in
-        apt\ *) what="apt-get install -y ${req#apt }"
-                lc_run remote "person: $what" "$T_STEP" groot "$m" "apt-get update -q && DEBIAN_FRONTEND=noninteractive $what" || return 1 ;;
+        apt\ *) lc_run remote "person: install ${req#apt } (apt)" "$T_STEP" groot "$m" \
+                  "$LC_APT_GET update -q && DEBIAN_FRONTEND=noninteractive $LC_APT_GET install -y ${req#apt }" || return 1 ;;
         prefix)
           if [[ -n "${made_prefix:-}" ]]; then
             # install.sh before core 0.38.4 wants bin/brew, not the prefix: asked again, the

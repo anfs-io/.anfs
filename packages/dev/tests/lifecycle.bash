@@ -6,6 +6,11 @@
 # Nothing here starts a machine. LC_OUT is the run's directory: results.tsv (loop, step, result,
 # seconds, note), snags.txt (one line per snag, ready to file), and a log per step.
 
+# apt-get as the loops run it as root: waiting up to 10 min for the dpkg lock, which a fresh
+# guest's unattended-upgrades holds for its first minutes (run 7: apt-get install exit 100)
+# shellcheck disable=SC2034  # lifecycle's
+LC_APT_GET="apt-get -o DPkg::Lock::Timeout=600"
+
 # lc_init <dir>: the run's directory, emptied of an earlier run's results
 lc_init() {
   LC_OUT="$1"
