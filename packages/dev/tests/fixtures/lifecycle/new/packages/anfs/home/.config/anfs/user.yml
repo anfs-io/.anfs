@@ -1,0 +1,3 @@
+# lcuser's sources, highest priority first: the one active user source on the machine.
+sources:
+  lcuser: {url: /var/tmp/anfs-lifecycle/lcuser.git}

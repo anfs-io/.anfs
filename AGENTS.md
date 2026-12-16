@@ -10,7 +10,9 @@ about the tooling around it. It is a source of your own list, `user.yml` (`anfs 
   `ppm container`, `ppm vm`, `ppm user` (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
   linked as one directory, `~/.local/lib/ppm.d/dev`: core's AGENTS.md, "Linking"). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
-  `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org.
+  `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org; and
+  `lifecycle`, the onboard, implode, upgrade and hands-off loops on pmm debian-13 guests
+  (`LIFECYCLE.md`, with `fixtures/lifecycle`, a user source in its old and new shapes).
 - `containers/anfs-test-debian`, `containers/anfs-test-fedora` — the Linux test boxes, pcm services
 - `machines/anfs-test-macos` — the macOS test box, a pmm machine; `machines/images/anfs-test-macos`
   is its image, and `machines/images/anfs-dev` a Debian image with the toolkit installed. Both
@@ -121,6 +123,18 @@ podman machine cannot start (the check is that pcm reports it and implode leaves
 - Anything the diff reports is a tool writing outside its own directories, or an implode missing
   it. What implode keeps on purpose (Homebrew and its caches, mise's tools, podman's storage,
   GitHub's host keys, space contents) is listed in the script's `IGNORE_RE`.
+
+The lifecycle loops, on fresh pmm `debian-13` arm64 guests (`packages/dev/tests/LIFECYCLE.md`: the
+commands, the durations, what a run leaves):
+
+```
+packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [onboard|reinstall|upgrade|remote...]
+    # onboard (curl | bash --repo, the stack), reinstall (implode, what it left, onboard again),
+    # upgrade (core and stack at 2026-11-29, then bp1's path), remote (over ssh, no sudo: each
+    # need reported as exit 77, never prompted); a pass/fail table with times, and the snags
+```
+
+Its host-side logic is `lifecycle.bash`, tested with no VM by `lifecycle.bats`.
 
 `anfs-dev/dev` provides the throwaway machines to validate them on. `ppm container` (Debian, Fedora; the
 boxes are pcm services, `containers/anfs-test-<distro>`) and

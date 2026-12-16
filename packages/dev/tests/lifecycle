@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016 # guest scripts are single-quoted on purpose: they expand in the guest
+# The anfs lifecycle loops, each on a fresh pmm debian-13 arm64 guest, non-interactive end to end
+# (docs item anfs-khyn; how to run them: LIFECYCLE.md beside this):
+#
+#   onboard    curl ... | bash -s -- --repo <user source> on a bare guest, the source's stack
+#              (lc-base), then everything resolves
+#   reinstall  onboard, anfs implode -y, what it left (files, links, services, apt and brew
+#              software; ~/.ssh untouched), onboard again: the same result as the first
+#   upgrade    core and stack at old commits (bp1's, 2026-11-29) with the user source's old shape,
+#              then the way bp1 was upgraded: git pull, install.sh --skip-deps --no-shell --repo,
+#              ppm upgrade, the stack again
+#   remote     onboard and implode over ssh (BatchMode, no tty) as a user with no sudo: each sudo
+#              need reported (exit 77), never prompted; a person (root here) does what it names,
+#              and the run goes on
+#
+# Usage: packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR]
+#                                     [--core-old SHA] [--stack-old SHA] [loop...]
+#   loop         onboard, reinstall, upgrade, remote (default: all four, in that order)
+#   --local      install the trees of $ROUNDTRIP_SRC_ROOT (install.sh --sources: a job's, or the
+#                directories beside this checkout), not GitHub's main; upgrade still pulls GitHub
+#   --all        implode with --all, held to its stricter standard
+#   --keep       keep every machine (default: a loop's machine is removed when it passed, kept
+#                stopped when it did not)
+#   --out DIR    the run's logs, results.tsv, snags.txt, the states (default: a new directory
+#                under $TMPDIR)
+#
+# Prints a table, a row per step with its time and a TOTAL per loop, then the snags: one line
+# each, to file (chorus new item). Exit 0 when every loop passed. Needs pmm and the debian-13
+# image (pmm image build debian-13), git, tar; the guest needs the network (GitHub, Homebrew, apt).
+# Guest scripts are single-quoted on purpose: they expand in the guest
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=lifecycle.bash
+source "$here/lifecycle.bash"
+# shellcheck source=roundtrip-sources
+source "$here/roundtrip-sources"
+
+local_src=false implode_all=false keep=false out=""
+CORE_OLD=00c99a79032cec957391f18534648879a643fe11   # core, 2026-11-29 (bp1: anfs 0.2.19, ppm 0.2.10)
+STACK_OLD=c5669d7ab78981f887e8a631f35864e81bb8b664  # stack, 2026-11-29
+loops=()
+while (( $# )); do
+  case "$1" in
+    --local) local_src=true ;;
+    --all) implode_all=true ;;
+    --keep) keep=true ;;
+    --out) out="$2"; shift ;;
+    --core-old) CORE_OLD="$2"; shift ;;
+    --stack-old) STACK_OLD="$2"; shift ;;
+    -h|--help) sed -n '2,/^set -uo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+    onboard|reinstall|upgrade|remote) loops+=("$1") ;;
+    *) echo "lifecycle: unknown argument: $1 (lifecycle --help)" >&2; exit 64 ;;
+  esac
+  shift
+done
+(( ${#loops[@]} )) || loops=(onboard reinstall upgrade remote)
+command -v pmm >/dev/null || { echo "lifecycle: needs pmm (ppm install core/pmm)" >&2; exit 1; }
+
+IMAGE="${LIFECYCLE_IMAGE:-debian-13}"
+PREFIX="anfs-lc${ANFS_WORK_NUMBER:+-$ANFS_WORK_NUMBER}"
+# shellcheck disable=SC2206 # words, on purpose
+PMM_RUN_ARGS=(${LIFECYCLE_PMM_ARGS:---arch arm64 --cpus 4 --memory 6G --disk 40G})
+T_INSTALL="${LIFECYCLE_INSTALL_TIMEOUT:-3600}"   # an install, an upgrade, an implode
+T_STEP="${LIFECYCLE_STEP_TIMEOUT:-900}"          # a guest's first boot, a pull, a copy
+T_CHECK="${LIFECYCLE_CHECK_TIMEOUT:-180}"        # a check
+SSH_CONFIG="${PMM_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/pmm}/ssh_config"
+LC=/var/tmp/anfs-lifecycle                       # the guest's staging directory
+INSTALL_URL=https://raw.githubusercontent.com/anfs-io/system/refs/heads/main/install.sh
+
+lc_init "${out:-$(mktemp -d "${TMPDIR:-/tmp}/anfs-lifecycle.XXXXXX")}"
+echo "== lifecycle: ${loops[*]}; image $IMAGE; out $LC_OUT"
+
+# --- On the host: what the guest is given ---
+
+stage="$LC_OUT/stage"
+mkdir -p "$stage"
+lc_build_user_source "$here/fixtures/lifecycle" "$stage/lcuser.git" ||
+  { echo "lifecycle: could not build the user source" >&2; exit 1; }
+if $local_src; then
+  mkdir -p "$stage/src"
+  while IFS=$'\t' read -r alias dir; do
+    COPYFILE_DISABLE=1 tar -C "$dir" -cf - . | (mkdir -p "$stage/src/$alias" && tar -C "$stage/src/$alias" -xf -)
+  done < <(roundtrip_sources)
+  echo "== --local: $(cd "$stage/src" && echo *)"
+fi
+
+# --- In the guest ---
+
+# What every guest step starts with: Homebrew and ~/.local/bin on PATH as a login shell has them,
+# nothing that could ask
+PREAMBLE='set -o pipefail
+export PATH="$HOME/.local/bin:$PATH"
+for b in /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+  if [ -x "$b" ]; then eval "$("$b" shellenv)"; break; fi
+done
+export DEBIAN_FRONTEND=noninteractive NONINTERACTIVE=1 PMM_INSTALL=validate
+LC='"$LC"'; USRC=$LC/lcuser.git
+'
+
+VIA=pmm GUSER=""   # how g reaches the guest: pmm exec as the image's user, or ssh as GUSER
+g() {   # g <machine> <script>: in the guest, as its user
+  if [[ "$VIA" == ssh ]]; then
+    ssh -F "$SSH_CONFIG" -o BatchMode=yes -o ConnectTimeout=20 -l "$GUSER" -T "$1" \
+      "bash -c $(printf '%q' "$PREAMBLE$2")"
+  else
+    pmm exec "$1" -- bash -c "$PREAMBLE$2"
+  fi
+}
+groot() { pmm exec -u root "$1" -- bash -c "$2"; }   # groot <machine> <script>: as root
+# put <machine> <host dir> <guest dir>: a copy, through the same way in as g
+put() {
+  local m="$1" src="$2" dest="$3"
+  COPYFILE_DISABLE=1 tar -C "$src" -cf - . | {
+    if [[ "$VIA" == ssh ]]; then
+      ssh -F "$SSH_CONFIG" -o BatchMode=yes -l "$GUSER" -T "$m" "mkdir -p $dest && tar -C $dest -xf -"
+    else
+      pmm exec "$m" -- bash -c "mkdir -p $dest && tar -C $dest -xf -"
+    fi
+  }
+}
+
+# step <loop> <name> <seconds> <machine> <script>: one guest step, timed and recorded
+step() { local loop="$1" name="$2" secs="$3" m="$4"; lc_run "$loop" "$name" "$secs" g "$m" "$5"; }
+
+# fresh <loop> <machine>: a new machine from the image's build, booted, cloud-init done
+fresh() {
+  local loop="$1" m="$2"
+  pmm rm -y "$m" >/dev/null 2>&1 || true
+  lc_run "$loop" "fresh guest ($IMAGE)" "$T_STEP" bash -c '
+    image="$1" m="$2"; shift 2
+    pmm run --name "$m" "$@" "$image" || exit 1
+    for _ in $(seq 1 120); do pmm exec "$m" -- true 2>/dev/null && break; sleep 5; done
+    pmm exec -u root "$m" -- sh -c "cloud-init status --wait >/dev/null; s=\$?; [ \$s -eq 0 ] || [ \$s -eq 2 ]"
+  ' _ "$IMAGE" "$m" "${PMM_RUN_ARGS[@]}"
+}
+
+# state <loop> <machine> <file>: the guest's state (lifecycle.bash: LC_STATE_SCRIPT)
+g_to() { local f="$1"; shift; g "$@" > "$f"; }   # g_to <file> <machine> <script>
+state() { lc_run "$1" "state: $(basename "$3" .state)" "$T_CHECK" g_to "$3" "$2" "$LC_STATE_SCRIPT"; }
+
+# The fingerprint two onboards must share: what is installed, the lists' links, skills, sources
+FINGERPRINT='
+ppm list --status=installed,outdated,gone --json | yq -p json -r ".[] | [.package, .status, .version] | @tsv" | sort
+anfs list --json | yq -p json -r ".[] | [.stack, .status] | @tsv" | sort
+psm ls --json | yq -p json -r ".[] | [.skill, .status, .how] | @tsv" | sort
+anfs src list --json | yq -p json -r ".[] | [.source, .active, .list] | @tsv"
+find ~/.config/anfs -maxdepth 1 -mindepth 1 -printf "%f %y %l\n" | sort
+systemctl --user list-unit-files --no-legend --no-pager | awk "{print \$1, \$2}" | sort
+'
+fingerprint() { lc_run "$1" "fingerprint: $(basename "$3" .fp)" "$T_CHECK" g_to "$3" "$2" "$FINGERPRINT"; }
+
+install_cmd() {
+  if $local_src; then echo 'bash $LC/src/core/install.sh --sources $LC/src --repo "$USRC"'
+  else echo "curl -fsSL $INSTALL_URL | bash -s -- --repo \"\$USRC\""
+  fi
+}
+
+# stage_guest <loop> <machine>: the user source (and with --local the trees) into $LC
+stage_guest() {
+  lc_run "$1" "copy the user source (and trees) to $LC" "$T_STEP" put "$2" "$stage" "$LC"
+}
+
+# What every loop checks once it is installed: everything resolves
+checks() {
+  local loop="$1" m="$2"
+  if g "$m" 'ppm help check' </dev/null >/dev/null 2>&1; then
+    step "$loop" "ppm check" "$T_CHECK" "$m" 'ppm check'
+  else
+    lc_record "$loop" "ppm check" skip 0 "no such command yet (anfs-f1sx); checked below by hand"
+  fi
+  {
+  step "$loop" "check: no package gone" "$T_CHECK" "$m" \
+    'n=$(ppm list --status=gone --json | yq -p json "length"); [ "$n" = 0 ] || { ppm list --status=gone; exit 1; }'
+  step "$loop" "check: nothing outdated" "$T_CHECK" "$m" \
+    'n=$(ppm list --status=outdated --json | yq -p json "length"); [ "$n" = 0 ] || { ppm list --status=outdated; exit 1; }'
+  step "$loop" "check: system.yml links to core" "$T_CHECK" "$m" \
+    'l=$(readlink ~/.config/anfs/system.yml); echo "$l"; case "$l" in */sources/core/*) ;; *) exit 1 ;; esac'
+  step "$loop" "check: user.yml, anfs.env link to lcuser" "$T_CHECK" "$m" \
+    'r=0; for f in user.yml anfs.env; do l=$(readlink ~/.config/anfs/$f); echo "$f -> $l"; case "$l" in */sources/lcuser/*) ;; *) r=1 ;; esac; done; exit $r'
+  step "$loop" "check: no .list or anfs.conf left" "$T_CHECK" "$m" \
+    'f=$(ls -d ~/.config/anfs/*.list ~/.config/anfs/anfs.conf 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
+  step "$loop" "check: anfs src show lcuser" "$T_CHECK" "$m" 'anfs src show lcuser'
+  step "$loop" "check: lc-base installed" "$T_CHECK" "$m" \
+    'anfs list | grep -Eq "^lcuser/lc-base[[:space:]]+installed" || { anfs list; exit 1; }'
+  step "$loop" "check: lc-hello runs" "$T_CHECK" "$m" 'lc-hello | grep "hello from lcuser"'
+  step "$loop" "check: skill lcuser/lc-hello ok" "$T_CHECK" "$m" \
+    'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"lcuser/lc-hello\")" || { psm ls; exit 1; }'
+  step "$loop" "check: the agent runs (claude --version)" "$T_CHECK" "$m" 'claude --version'
+  step "$loop" "check: the tools answer" "$T_CHECK" "$m" \
+    'anfs src list && ppm list >/dev/null && pcm ls && psm ls >/dev/null && wsm ls'
+  step "$loop" "check: no dangling link in ~" "$T_CHECK" "$m" \
+    'd=$(find ~ -xdev -xtype l ! -path "*/.cache/*" 2>/dev/null | head -n 20); [ -z "$d" ] || { echo "$d"; exit 1; }'
+  }
+}
+
+# onboard_steps <loop> <machine> [suffix]: install from the user source, then its stack
+onboard_steps() {
+  local loop="$1" m="$2" sfx="${3:-}"
+  step "$loop" "install.sh --repo lcuser$sfx" "$T_INSTALL" "$m" "$(install_cmd)" || return 1
+  step "$loop" "anfs install lc-base$sfx" "$T_INSTALL" "$m" 'anfs install -y lc-base'
+}
+
+# implode_step <loop> <machine>
+implode_step() {
+  local cmd='anfs implode -y'
+  $implode_all && cmd='anfs implode -y --all'
+  step "$1" "$cmd" "$T_INSTALL" "$2" "$cmd"
+}
+
+# --- The loops ---
+
+declare -A MACHINE_OK=()   # machine -> true while every loop on it passed
+declare -A RAN_ONBOARD=()  # onboard's machine, when it ran and passed, for reinstall
+loop_failed() { grep -Eq "^$1"$'\t[^\t]*\t(fail|timeout)\t' "$LC_OUT/results.tsv"; }
+
+loop_onboard() {
+  local m="$PREFIX-onboard"
+  fresh onboard "$m" || return 1
+  stage_guest onboard "$m" || return 1
+  state onboard "$m" "$LC_OUT/onboard-before.state"
+  onboard_steps onboard "$m" || return 1
+  checks onboard "$m"
+  fingerprint onboard "$m" "$LC_OUT/onboard.fp"
+  loop_failed onboard || RAN_ONBOARD[$m]=true
+}
+
+loop_reinstall() {
+  local m before fp1
+  if [[ -n "${RAN_ONBOARD[$PREFIX-onboard]:-}" ]]; then
+    m="$PREFIX-onboard" before="$LC_OUT/onboard-before.state" fp1="$LC_OUT/onboard.fp"
+    lc_record reinstall "onboard (onboard's machine, as it was left)" info 0 "$m"
+  else
+    m="$PREFIX-reinstall" before="$LC_OUT/reinstall-before.state" fp1="$LC_OUT/reinstall-first.fp"
+    fresh reinstall "$m" || return 1
+    stage_guest reinstall "$m" || return 1
+    state reinstall "$m" "$before"
+    onboard_steps reinstall "$m" || return 1
+    fingerprint reinstall "$m" "$fp1"
+  fi
+  implode_step reinstall "$m"
+  state reinstall "$m" "$LC_OUT/reinstall-after-implode.state"
+  lc_leftovers reinstall "$before" "$LC_OUT/reinstall-after-implode.state" \
+    "$($implode_all && echo all || echo plain)" "$LC_OUT/reinstall-leftovers.tsv"
+  onboard_steps reinstall "$m" " (again)" || return 1
+  checks reinstall "$m"
+  fingerprint reinstall "$m" "$LC_OUT/reinstall-again.fp"
+  lc_run reinstall "same result as the first onboard" "$T_CHECK" diff -u "$fp1" "$LC_OUT/reinstall-again.fp"
+}
+
+loop_upgrade() {
+  local m="$PREFIX-upgrade" pin
+  pin=$(lc_pin_env "$LC/pin" core=anfs-io/system stack=anfs-io/stack)
+  fresh upgrade "$m" || return 1
+  stage_guest upgrade "$m" || return 1
+  lc_run upgrade "git (as bp1 had)" "$T_STEP" groot "$m" 'apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git' || return 1
+  # GitHub's core and stack as they were on 2026-11-29, served from bare repos in the guest; the
+  # clones' remotes stay GitHub's (git's environment config redirects them while $pin is set)
+  step upgrade "pin core and stack at ${CORE_OLD:0:7}, ${STACK_OLD:0:7}" "$T_STEP" "$m" '
+    set -e
+    mkdir -p $LC/pin
+    git clone -q --bare https://github.com/anfs-io/system $LC/pin/core.git
+    git -C $LC/pin/core.git update-ref refs/heads/main '"$CORE_OLD"'
+    git clone -q --bare https://github.com/anfs-io/stack $LC/pin/stack.git
+    git -C $LC/pin/stack.git update-ref refs/heads/main '"$STACK_OLD"'
+    git -C "$USRC" update-ref refs/heads/main refs/tags/old' || return 1
+  step upgrade "old: clone core (bp1's first install)" "$T_STEP" "$m" "$pin"'
+    git clone -q https://github.com/anfs-io/system ~/.local/share/anfs/sources/core' || return 1
+  step upgrade "old: install.sh --repo lcuser" "$T_INSTALL" "$m" "$pin"'
+    bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"' || return 1
+  step upgrade "old: anfs install lc-base" "$T_INSTALL" "$m" "$pin"'
+    anfs install -y lc-base'
+  step upgrade "old: core and stack still at the pinned commits" "$T_CHECK" "$m" '
+    s=~/.local/share/anfs/sources
+    echo "core $(git -C $s/core rev-parse HEAD) stack $(git -C $s/stack rev-parse HEAD)"
+    [ "$(git -C $s/core rev-parse HEAD)" = '"$CORE_OLD"' ] && [ "$(git -C $s/stack rev-parse HEAD)" = '"$STACK_OLD"' ]'
+  step upgrade "old: what it is (versions, lists, packages)" "$T_CHECK" "$m" '
+    anfs --version; ppm --version; ls -la ~/.config/anfs; ppm list; anfs src list' &&
+    cp "$LC_STEP_LOG" "$LC_OUT/upgrade-old.txt"
+
+  # Time passes: GitHub has main again (no $pin from here on), and the user source's main moves
+  # to its new shape, as the person's push would
+  step upgrade "lcuser's main moves to its new shape" "$T_CHECK" "$m" \
+    'git -C "$USRC" update-ref refs/heads/main refs/tags/new'
+  # bp1's way, 2026-12-16 (docs anfs-jw4h, Log)
+  step upgrade "upgrade: back up ~/.config/anfs" "$T_CHECK" "$m" \
+    'rm -rf ~/anfs-upgrade-backup && mkdir ~/anfs-upgrade-backup && cp -a ~/.config/anfs ~/anfs-upgrade-backup/'
+  step upgrade "upgrade: git pull each source" "$T_STEP" "$m" '
+    r=0
+    for d in ~/.local/share/anfs/sources/*/; do echo "== $d"; git -C "$d" pull --ff-only || r=1; done
+    exit $r'
+  step upgrade "upgrade: install.sh --skip-deps --no-shell --repo" "$T_INSTALL" "$m" \
+    'bash ~/.local/share/anfs/sources/core/install.sh --skip-deps --no-shell --repo "$USRC"'
+  step upgrade "upgrade: install.sh again (a rerun)" "$T_INSTALL" "$m" \
+    'bash ~/.local/share/anfs/sources/core/install.sh --skip-deps --no-shell --repo "$USRC"'
+  step upgrade "upgrade: ppm upgrade" "$T_INSTALL" "$m" 'ppm upgrade'
+  step upgrade "upgrade: anfs install lc-base (stack/1password)" "$T_INSTALL" "$m" 'anfs install -y lc-base'
+  checks upgrade "$m"
+  step upgrade "check: core and stack at origin/main" "$T_CHECK" "$m" '
+    r=0; for s in core stack; do d=~/.local/share/anfs/sources/$s
+      echo "$s $(git -C $d rev-parse --short HEAD) origin/main $(git -C $d rev-parse --short origin/main)"
+      [ "$(git -C $d rev-parse HEAD)" = "$(git -C $d rev-parse origin/main)" ] || r=1; done; exit $r'
+  step upgrade "check: anfs and ppm are main's versions" "$T_CHECK" "$m" '
+    s=~/.local/share/anfs/sources/core/packages; r=0
+    for t in anfs ppm; do v=$(yq .version $s/$t/package.yml); echo "$t: main $v, runs $($t --version)"
+      $t --version | grep -qw "$v" || r=1; done; exit $r'
+  step upgrade "check: no pre-psm skill dirs in ~/.claude/skills" "$T_CHECK" "$m" '
+    d=$(find ~/.claude/skills -mindepth 1 -maxdepth 1 ! -type l 2>/dev/null); [ -z "$d" ] || { echo "$d"; exit 1; }'
+}
+
+loop_remote() {
+  local m="$PREFIX-remote" round rc req what
+  fresh remote "$m" || return 1
+  # The hands-off user: the image's ssh key, and no sudo at all, as on a host the person is away from
+  lc_run remote "a user with no sudo (agent), ssh by key" "$T_CHECK" groot "$m" '
+    set -e
+    id agent >/dev/null 2>&1 || useradd -m -s /bin/bash agent
+    install -d -m 700 -o agent -g agent /home/agent/.ssh
+    install -m 600 -o agent -g agent "$(getent passwd pmm | cut -d: -f6)/.ssh/authorized_keys" /home/agent/.ssh/authorized_keys
+    ! sudo -n -u agent sudo -n true 2>/dev/null' || return 1
+  VIA=ssh GUSER=agent
+  [[ -f "$SSH_CONFIG" ]] || lc_record remote "pmm's ssh_config" fail 0 "$SSH_CONFIG is missing"
+  step remote "ssh in, BatchMode, no tty" "$T_CHECK" "$m" 'id -un; tty || true' || { VIA=pmm; return 1; }
+  stage_guest remote "$m" || { VIA=pmm; return 1; }
+  state remote "$m" "$LC_OUT/remote-before.state"
+
+  # Each command runs until it passes; each exit 77 names what needs sudo, which a person (root,
+  # through pmm) then does: the count of rounds is how often a person was needed
+  hands_off() {
+    local name="$1" cmd="$2"
+    for round in 1 2 3 4 5; do
+      LC_EXPECT=77 step remote "$name (round $round)" "$T_INSTALL" "$m" "$cmd"
+      rc=$?
+      (( rc == 0 )) && return 0
+      (( rc == 77 )) || return 1
+      req=$(lc_sudo_request "$LC_STEP_LOG")
+      case "$req" in
+        apt\ *) what="apt-get install -y ${req#apt }"
+                lc_run remote "person: $what" "$T_STEP" groot "$m" "apt-get update -q && DEBIAN_FRONTEND=noninteractive $what" || return 1 ;;
+        prefix) lc_run remote "person: create the Homebrew prefix for agent" "$T_CHECK" groot "$m" \
+                  'mkdir -p /home/linuxbrew/.linuxbrew && chown -R agent:agent /home/linuxbrew' || return 1 ;;
+        *) lc_record remote "$name: sudo need reported" fail 0 "exit 77 but no request read from it (${req:-nothing}): $LC_STEP_LOG"
+           return 1 ;;
+      esac
+    done
+    lc_record remote "$name: done within 5 rounds" fail 0 "still asking after 5 rounds"
+    return 1
+  }
+  hands_off "install.sh --repo lcuser over ssh" "$(install_cmd)" || { VIA=pmm; return 1; }
+  hands_off "anfs install lc-base over ssh" 'anfs install -y lc-base'
+  checks remote "$m"
+  step remote "linger (user services outlive the session)" "$T_CHECK" "$m" '
+    l=$(loginctl show-user "$(id -un)" -p Linger --value); echo "linger: $l"
+    systemctl --user list-units --state=running --no-legend --plain | grep -Ev "\.(slice|scope)|dbus" || true
+    [ "$l" = yes ] || ! systemctl --user list-units --state=running --no-legend --plain | grep -Eq "anfs|nats|chorus|pcm"'
+
+  # implode from inside, as an agent would: the session it runs in must survive it
+  implode_step remote "$m"
+  step remote "ssh still works after implode" "$T_CHECK" "$m" 'true'
+  if g "$m" 'command -v claude' </dev/null >/dev/null 2>&1; then
+    lc_record remote "implode and the agent" info 0 "claude is still installed"
+  else
+    lc_record remote "implode and the agent" info 0 "claude is gone: implode removes the agent that runs it"
+    lc_snag remote "implode from inside an agent's session removes that agent (stack/claude); read its log for a warning: $LC_STEP_LOG"
+  fi
+  state remote "$m" "$LC_OUT/remote-after-implode.state"
+  lc_leftovers remote "$LC_OUT/remote-before.state" "$LC_OUT/remote-after-implode.state" \
+    "$($implode_all && echo all || echo plain)" "$LC_OUT/remote-leftovers.tsv"
+  VIA=pmm GUSER=""
+}
+
+for loop in "${loops[@]}"; do
+  echo "== $loop"
+  VIA=pmm GUSER=""
+  "loop_$loop"
+  case "$loop" in
+    reinstall) [[ -n "${RAN_ONBOARD[$PREFIX-onboard]:-}" ]] && m="$PREFIX-onboard" || m="$PREFIX-reinstall" ;;
+    *) m="$PREFIX-$loop" ;;
+  esac
+  if loop_failed "$loop" || ! grep -q "^$loop"$'\t' "$LC_OUT/results.tsv"; then MACHINE_OK[$m]=false
+  else MACHINE_OK[$m]=${MACHINE_OK[$m]:-true}
+  fi
+done
+
+echo
+echo "== machines"
+for m in "${!MACHINE_OK[@]}"; do
+  if ! $keep && [[ "${MACHINE_OK[$m]}" == true ]]; then
+    pmm rm -y "$m" >/dev/null 2>&1 && echo "   $m: removed (passed)"
+  else
+    pmm down "$m" >/dev/null 2>&1; echo "   $m: kept, stopped (pmm up $m; pmm shell $m; pmm rm -y $m)"
+  fi
+done
+echo
+lc_table

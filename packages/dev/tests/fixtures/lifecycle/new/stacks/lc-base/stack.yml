@@ -1,0 +1,4 @@
+version: 0.2.0
+description: lcuser's base, as rws's backplane is now (stack/1password, was stack/op)
+packages: [stack/claude, stack/fnox, stack/1password, lcuser/anfs, lcuser/hello]
+skills: [lcuser/lc-hello]

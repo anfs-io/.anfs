@@ -1,0 +1,263 @@
+#!/usr/bin/env bats
+# The lifecycle loops' host-side logic (lifecycle.bash), with no VM: the table, steps and their
+# timeouts, snags, the state diff that says what implode left, the sudo request, the GitHub pin,
+# the user source fixture. The loops themselves run on a host with pmm (LIFECYCLE.md).
+
+# not <command>: succeeds when it fails (a bare ! fails a test only as its last line)
+not() { ! "$@"; }
+
+setup() {
+  T=$(cd "$BATS_TEST_TMPDIR" && pwd -P)
+  export HOME="$T/home" TMPDIR="$T/tmp" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+  mkdir -p "$HOME" "$TMPDIR"
+  unset LC_EXPECT GIT_CONFIG_COUNT
+  # shellcheck source=lifecycle.bash
+  source "$BATS_TEST_DIRNAME/lifecycle.bash"
+  lc_init "$T/out"
+}
+
+@test "lc_fmt_time: m:ss under an hour, h:mm:ss from one" {
+  [ "$(lc_fmt_time 0)" = 0:00 ]
+  [ "$(lc_fmt_time 65)" = 1:05 ]
+  [ "$(lc_fmt_time 3725)" = 1:02:05 ]
+}
+
+@test "lc_slug: a step's name as a file name" {
+  [ "$(lc_slug "install.sh --repo lcuser (again)")" = install-sh-repo-lcuser-again ]
+}
+
+@test "lc_table: a row per step, a TOTAL per loop, FAIL when one failed, the snags, exit 1" {
+  lc_record onboard "install.sh" pass 600
+  lc_record onboard "check: lc-hello runs" fail 2 "exit 1: command not found"
+  lc_record upgrade "ppm check" skip 0 "no such command yet"
+  run lc_table
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"LOOP"*"STEP"*"RESULT"*"TIME"* ]]
+  [[ "$output" =~ onboard\ +install\.sh\ +pass\ +10:00 ]]
+  [[ "$output" =~ onboard\ +check:\ lc-hello\ runs\ +FAIL ]]
+  [[ "$output" =~ onboard\ +TOTAL\ +FAIL\ +10:02 ]]
+  [[ "$output" =~ upgrade\ +TOTAL\ +pass ]]
+  [[ "$output" == *"- [onboard] check: lc-hello runs: exit 1: command not found"* ]]
+}
+
+@test "lc_table: exit 0 when nothing failed (skip and info are not failures)" {
+  lc_record remote "install.sh (round 1)" info 30 "exit 77"
+  lc_record remote "ppm check" skip 0
+  lc_record remote "ssh in" pass 1
+  run lc_table
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ remote\ +TOTAL\ +pass ]]
+}
+
+@test "lc_snag: a line once" {
+  lc_snag a "x"; lc_snag a "x"; lc_snag b "x"
+  [ "$(wc -l < "$LC_OUT/snags.txt")" -eq 2 ]
+}
+
+@test "lc_run: a pass is recorded, the output is the step's log, stdin is /dev/null" {
+  f() { echo "out"; cat; echo "err" >&2; }
+  lc_run l "a step" 10 f 2>/dev/null
+  [ "$(cut -f1-3 "$LC_OUT/results.tsv")" = $'l\ta step\tpass' ]
+  grep -qx out "$LC_STEP_LOG"
+  grep -qx err "$LC_STEP_LOG"
+}
+
+@test "lc_run: a failure is its exit and the log's last line, and a snag" {
+  run lc_run l "a step" 10 bash -c 'echo first; echo "the reason"; exit 3'
+  [ "$status" -eq 3 ]
+  [ "$(cut -f3 "$LC_OUT/results.tsv")" = fail ]
+  grep -q "exit 3: the reason" "$LC_OUT/results.tsv"
+  grep -q '^- \[l\] a step: exit 3: the reason' "$LC_OUT/snags.txt"
+}
+
+@test "lc_run: a hang is killed whole at its timeout (124), a function included" {
+  hang() { sleep 60 | cat; }
+  start=$SECONDS
+  run lc_run l "a hang" 1 hang
+  [ "$status" -eq 124 ]
+  (( SECONDS - start < 20 ))
+  [ "$(cut -f3 "$LC_OUT/results.tsv")" = timeout ]
+  grep -q "timed out" "$LC_OUT/snags.txt"
+}
+
+@test "lc_run: an exit in LC_EXPECT is info, not a failure" {
+  LC_EXPECT=77 run lc_run l "needs sudo" 10 bash -c 'echo "asks for sudo"; exit 77'
+  [ "$status" -eq 77 ]
+  [ "$(cut -f3 "$LC_OUT/results.tsv")" = info ]
+  [ ! -s "$LC_OUT/snags.txt" ]
+}
+
+@test "lc_warnings: a tool's warning is a snag; Homebrew's own is not" {
+  printf '%s\n' 'warning: rws-anfs lists no source for the repo itself' \
+    'Warning: You are using macOS' '==> Pouring yq' 'WARNING: apt does not have a stable CLI interface.' > "$T/log"
+  lc_warnings l "install.sh" "$T/log"
+  [ "$(wc -l < "$LC_OUT/snags.txt")" -eq 1 ]
+  grep -q 'install.sh warned: warning: rws-anfs lists no source' "$LC_OUT/snags.txt"
+}
+
+# A state before an install and after its implode
+states() {
+  cat > "$T/before" <<'EOF'
+file ./.ssh
+file ./.ssh/authorized_keys
+ssh aaaa ./.ssh/authorized_keys
+file ./.bash_history
+login /bin/bash
+apt curl
+proc sshd
+proc bash
+EOF
+  cat > "$T/after" <<'EOF'
+file ./.ssh
+file ./.ssh/authorized_keys
+file ./.ssh/known_hosts
+ssh aaaa ./.ssh/authorized_keys
+file ./.local
+file ./.local/share/anfs
+link ./.local/bin/anfs -> ../share/anfs/sources/core/packages/anfs/home/.local/bin/anfs
+file ./.cache/Homebrew
+file ./.local/share/mise/installs
+file ./spaces/lcuser
+sys /home/linuxbrew/.linuxbrew
+brew yq
+brew podman
+apt curl
+apt build-essential
+unit podman.service
+uunit anfs-rpc.socket
+login /bin/bash
+proc bash
+proc nats-server
+EOF
+}
+
+@test "lc_diff_state: what implode left, kept on purpose, left for review, and what it deleted" {
+  states
+  run lc_diff_state "$T/before" "$T/after" plain
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'left\tfile ./.local/share/anfs'* ]]
+  [[ "$output" == *$'left\tlink ./.local/bin/anfs -> '* ]]
+  [[ "$output" == *$'left\tbrew podman'* ]]
+  [[ "$output" == *$'left\tuunit anfs-rpc.socket'* ]]
+  [[ "$output" == *$'left\tproc nats-server'* ]]
+  [[ "$output" == *$'kept\tfile ./.local'* ]]
+  [[ "$output" == *$'kept\tfile ./.ssh/known_hosts'* ]]
+  [[ "$output" == *$'kept\tfile ./.cache/Homebrew'* ]]
+  [[ "$output" == *$'kept\tfile ./.local/share/mise/installs'* ]]
+  [[ "$output" == *$'kept\tfile ./spaces/lcuser'* ]]
+  [[ "$output" == *$'kept\tsys /home/linuxbrew/.linuxbrew'* ]]
+  [[ "$output" == *$'kept\tbrew yq'* ]]
+  [[ "$output" == *$'review\tapt build-essential'* ]]
+  [[ "$output" == *$'review\tunit podman.service'* ]]
+  # the history and the ssh session's own processes are no one's; a process that ended is no loss
+  [[ "$output" != *bash_history* ]]
+  [[ "$output" != *"proc sshd"* ]]
+  [[ "$output" != *deleted* ]]
+}
+
+@test "lc_diff_state --all: Homebrew, mise and the host keys are leftovers too" {
+  states
+  run lc_diff_state "$T/before" "$T/after" all
+  [[ "$output" == *$'left\tbrew yq'* ]]
+  [[ "$output" == *$'left\tfile ./.cache/Homebrew'* ]]
+  [[ "$output" == *$'left\tsys /home/linuxbrew/.linuxbrew'* ]]
+  [[ "$output" == *$'left\tfile ./.ssh/known_hosts'* ]]
+  [[ "$output" == *$'kept\tfile ./.local'* ]]
+  [[ "$output" == *$'kept\tfile ./spaces/lcuser'* ]]
+}
+
+@test "lc_leftovers: ~/.ssh changed fails its own row; every leftover is a snag" {
+  states
+  sed -i.bak 's/^ssh aaaa/ssh bbbb/' "$T/after"
+  run lc_leftovers reinstall "$T/before" "$T/after" plain "$T/left.tsv"
+  [ "$status" -eq 1 ]
+  grep -q $'reinstall\timplode: ~/.ssh untouched\tfail' "$LC_OUT/results.tsv"
+  grep -q $'reinstall\timplode: nothing left\tfail' "$LC_OUT/results.tsv"
+  grep -q $'reinstall\timplode: nothing deleted\tfail' "$LC_OUT/results.tsv"
+  grep -q $'reinstall\timplode: kept (by design)\tinfo' "$LC_OUT/results.tsv"
+  grep -q '^- \[reinstall\] implode left: file ./.local/share/anfs$' "$LC_OUT/snags.txt"
+  grep -q '^- \[reinstall\] implode left: brew podman$' "$LC_OUT/snags.txt"
+  not grep -q 'implode .*: ssh ' "$LC_OUT/snags.txt"
+}
+
+@test "lc_leftovers: a clean implode passes" {
+  states
+  cp "$T/before" "$T/after"
+  echo "file ./.cache/Homebrew" >> "$T/after"
+  run lc_leftovers reinstall "$T/before" "$T/after" plain "$T/left.tsv"
+  [ "$status" -eq 0 ]
+  not grep -q $'\tfail\t' "$LC_OUT/results.tsv"
+}
+
+@test "lc_sudo_request: what a run that could not sudo asked an admin for" {
+  echo "ppm: Installing system packages needs sudo; ask an admin to install: build-essential procps file (it needs sudo: run it in a terminal, or set SUDO_ASKPASS)" > "$T/a"
+  [ "$(lc_sudo_request "$T/a")" = "apt build-essential procps file" ]
+  echo "ppm: Installing system packages needs sudo; ask an admin to install: create the Homebrew prefix (it needs sudo: run it in a terminal, or set SUDO_ASKPASS)" > "$T/b"
+  [ "$(lc_sudo_request "$T/b")" = prefix ]
+  echo "anfs: sudo is required to install Homebrew" > "$T/c"
+  [ "$(lc_sudo_request "$T/c")" = prefix ]
+  echo "ppm: registering the shell needs sudo to write /etc/shells" > "$T/d"
+  [[ "$(lc_sudo_request "$T/d")" == other\ * ]]
+  echo "all good" > "$T/e"
+  [ -z "$(lc_sudo_request "$T/e")" ]
+}
+
+@test "lc_pin_env: GitHub's core and stack fetch from local bare repos, in every URL form" {
+  for r in core stack; do
+    git init -q -b main "$T/seed-$r"
+    git -C "$T/seed-$r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$r"
+    git clone -q --bare "$T/seed-$r" "$T/pin/$r.git"
+  done
+  eval "$(lc_pin_env "$T/pin" core=anfs-io/system stack=anfs-io/stack)"
+  [ "$GIT_CONFIG_COUNT" -eq 8 ]
+  want=$(git -C "$T/pin/core.git" rev-parse main)
+  for url in https://github.com/anfs-io/system https://github.com/anfs-io/system.git \
+             git@github.com:anfs-io/system git@github.com:anfs-io/system.git; do
+    [ "$(timeout 20 git ls-remote "$url" refs/heads/main </dev/null | cut -f1)" = "$want" ]
+  done
+  [ "$(timeout 20 git ls-remote https://github.com/anfs-io/stack refs/heads/main </dev/null | cut -f1)" = "$(git -C "$T/pin/stack.git" rev-parse main)" ]
+  # a clone keeps GitHub's URL as its remote: unpinned, it fetches GitHub again
+  timeout 20 git clone -q https://github.com/anfs-io/system "$T/clone" </dev/null
+  [ "$(git -C "$T/clone" config remote.origin.url)" = https://github.com/anfs-io/system ]
+}
+
+@test "lc_build_user_source: old/ then new/, tagged, main on new, modes kept" {
+  lc_build_user_source "$BATS_TEST_DIRNAME/fixtures/lifecycle" "$T/lcuser.git"
+  b="$T/lcuser.git"
+  [ "$(git -C "$b" rev-parse main)" = "$(git -C "$b" rev-parse new)" ]
+  [ "$(git -C "$b" rev-parse new~1)" = "$(git -C "$b" rev-parse old)" ]
+  git -C "$b" cat-file -e old:packages/anfs/home/.config/anfs/user.list
+  git -C "$b" cat-file -e old:packages/anfs/home/.config/anfs/anfs.conf
+  not git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.list 2>/dev/null
+  git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.yml
+  git -C "$b" show old:stacks/lc-base/stack.yml | grep -q stack/op
+  git -C "$b" show new:stacks/lc-base/stack.yml | grep -q stack/1password
+  git -C "$b" ls-tree new packages/hello/home/.local/bin/lc-hello | grep -q '^100755'
+  # the URL the lists name is where the loops serve it in the guest
+  git -C "$b" show new:packages/anfs/home/.config/anfs/user.yml | grep -q 'lcuser: {url: /var/tmp/anfs-lifecycle/lcuser.git}'
+}
+
+@test "the fixture's YAML parses" {
+  command -v yq >/dev/null || skip "no yq"
+  for f in "$BATS_TEST_DIRNAME"/fixtures/lifecycle/*/stacks/*/stack.yml \
+           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/*/packages/*/package.yml \
+           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/new/packages/anfs/home/.config/anfs/user.yml; do
+    yq -e '.' "$f" >/dev/null
+  done
+}
+
+@test "the guest scripts parse" {
+  bash -n <<< "$LC_STATE_SCRIPT"
+  bash -n "$BATS_TEST_DIRNAME/lifecycle"
+}
+
+@test "lifecycle: --help, an unknown argument is 64, no pmm is 1" {
+  run "$BATS_TEST_DIRNAME/lifecycle" --help
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"onboard"*"reinstall"*"upgrade"*"remote"* ]]
+  run "$BATS_TEST_DIRNAME/lifecycle" sideways
+  [ "$status" -eq 64 ]
+  PATH="$(dirname "$(command -v bash)"):/usr/bin:/bin" run "$BATS_TEST_DIRNAME/lifecycle" onboard
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"needs pmm"* ]]
+}
