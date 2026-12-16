@@ -324,6 +324,24 @@ docs_space() {
   [ ! -e "$ANFS_WORK_HOME/c" ]
 }
 
+@test "remove: empty directories and Claude Code's .claude/.cc-writes are no files in no worktree (anfs-u4nx)" {
+  work new d core >/dev/null
+  mkdir -p "$ANFS_WORK_HOME/d/.claude/.cc-writes/x" "$ANFS_WORK_HOME/d/empty/deeper"
+  touch "$ANFS_WORK_HOME/d/.claude/.cc-writes/x/scratch"
+  run work remove d
+  [ "$status" -eq 0 ]
+  [ ! -e "$ANFS_WORK_HOME/d" ]
+  # a file beside the scratch still counts
+  work new e core >/dev/null
+  mkdir -p "$ANFS_WORK_HOME/e/.claude/.cc-writes" "$ANFS_WORK_HOME/e/empty"
+  echo '{}' > "$ANFS_WORK_HOME/e/.claude/settings.local.json"
+  run work remove e
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"in no worktree"* ]]
+  run work remove -f -y e
+  [[ "$output" == *"  .claude"* && "$output" != *"  empty"* ]]
+}
+
 @test "remove takes the job's TMPDIR and PMM_SOCK_DIR with it" {
   work new one core >/dev/null
   work run one -- bash -c 'mkdir -p "$PMM_SOCK_DIR/bats"'

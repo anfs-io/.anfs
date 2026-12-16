@@ -57,7 +57,7 @@ anfs work remove [-f] [-y] <job>             worktrees, merged branches, the dir
   Commits are counted on the branch `<job>` in the origin as well as at the worktree's HEAD, so a
   worktree that is gone or was switched to another branch does not hide them.
 - `remove` refuses a dirty worktree, a branch with commits not in main, and files in the job's
-  directory that are in no worktree (notes, logs). `-f` lists what would be lost and asks
+  directory that are in no worktree (notes, logs; not an empty directory, nor Claude Code's `.claude/.cc-writes`). `-f` lists what would be lost and asks
   (`anfs_confirm`; `-y` does not ask). It deletes each branch that is merged into main (with
   `-f`, the others too), the directory and the job's `TMPDIR` and `PMM_SOCK_DIR`, so the next job
   of that number starts empty.

@@ -74,7 +74,8 @@ repo's worktree; the command's exit status is run's:
 anfs work run <job> [repo] -- <cmd...>" --passthrough --arg "job" --arg "cmd..."
 cli_cmd remove "Remove the worktrees, the branches merged into main, and the directory.
 Refuses a dirty worktree, a branch with commits not in main, or files in the job's
-directory that are in no worktree" --alias rm \
+directory that are in no worktree (empty directories and Claude Code's .claude/.cc-writes
+are none)" --alias rm \
   --opt "-f --force: Remove anyway, after saying what would be lost" \
   --opt "-y --yes: With -f, do not ask before losing the work" --arg "job"
 cli_cmd help "Show this help, or a command's" --arg "[command...]"
@@ -496,15 +497,26 @@ cmd_run() {
   exec "$@"
 }
 
-# What is in a job's directory besides .job.yml and its repos' worktrees, one per line
+# What a harness leaves in a job's directory that is no one's work, relative to it: Claude Code's
+# .claude/.cc-writes (anfs-u4nx)
+JOB_SCRATCH=(.claude/.cc-writes)
+
+# What is in a job's directory besides .job.yml and its repos' worktrees, one per line. A directory
+# that holds no file (only directories, or only harness scratch: JOB_SCRATCH) is nothing.
 _job_extras() {
-  local dir="$1" f n
+  local dir="$1" f n s
   local -A repo=()
+  local -a prune=()
+  for s in "${JOB_SCRATCH[@]}"; do prune+=(-path "$dir/$s" -prune -o); done
   while IFS= read -r n; do [[ -z "$n" ]] || repo[$n]=1; done < <(yq -r '.repos[].name' "$dir/.job.yml")
   for f in "$dir"/* "$dir"/.[!.]* "$dir"/..?*; do
     [[ -e "$f" || -L "$f" ]] || continue
     n="${f##*/}"
-    [[ "$n" == .job.yml || -n "${repo[$n]:-}" ]] || printf '%s\n' "$n"
+    [[ "$n" != .job.yml && -z "${repo[$n]:-}" ]] || continue
+    if [[ -d "$f" && ! -L "$f" ]]; then
+      [[ -n "$(find "$f" "${prune[@]}" ! -type d -print 2>/dev/null | head -n 1)" ]] || continue
+    fi
+    printf '%s\n' "$n"
   done
 }
 
