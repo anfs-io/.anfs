@@ -284,6 +284,35 @@ lc_leftovers() {
   return $status
 }
 
+# --- Dangling links in ~ ---
+
+# Not anfs's, reported for review: mise's own state, a link per config file it has trusted or
+# used, left dangling when that config is removed (core's mise conf.d toml of a package an upgrade
+# cleared: run 8). `mise prune`-style cleanup is mise's business, not anfs's
+LC_DANGLING_REVIEW_RE='/\.local/state/mise/tracked-configs/'
+
+# lc_dangling <loop> <file>: <file>'s dangling links (a path per line, the guest's find -xtype l)
+# as rows: "check: no dangling link in ~" fails on any but the review ones (a snag each), and an
+# info row counts those. Returns 1 on a failure.
+lc_dangling() {
+  local loop="$1" file="$2" line n
+  local -a left=() review=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    if [[ "$line" =~ $LC_DANGLING_REVIEW_RE ]]; then review+=("$line"); else left+=("$line"); fi
+  done < "$file"
+  (( ${#review[@]} == 0 )) ||
+    lc_record "$loop" "dangling links: mise's tracked-configs (review)" info 0 "${#review[@]} link(s): mise's own state (see $file)"
+  if (( ${#left[@]} == 0 )); then
+    lc_record "$loop" "check: no dangling link in ~" pass 0
+    return 0
+  fi
+  n=${#left[@]}
+  lc_record "$loop" "check: no dangling link in ~" fail 0 "$n link(s): ${left[*]:0:5}"
+  for line in "${left[@]:0:20}"; do lc_snag "$loop" "dangling link: $line"; done
+  return 1
+}
+
 # --- Hands-off: what a run that could not sudo asked for ---
 
 # lc_sudo_request <log>: what ppm's _system_sudo reported when it could not prompt (exit 77),

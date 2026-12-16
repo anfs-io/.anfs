@@ -268,6 +268,28 @@ EOF
   not grep -q $'\tfail\t' "$LC_OUT/results.tsv"
 }
 
+@test "lc_dangling: a dangling link fails; mise's own tracked-configs are review, not a failure (run 8)" {
+  printf '%s\n' /home/pmm/.local/state/mise/tracked-configs/1a2b3c /home/pmm/.config/zsh/op.zsh > "$T/d"
+  run lc_dangling upgrade "$T/d"
+  [ "$status" -eq 1 ]
+  grep -q $'upgrade\tcheck: no dangling link in ~\tfail\t0\t1 link(s): /home/pmm/.config/zsh/op.zsh' "$LC_OUT/results.tsv"
+  grep -q $'upgrade\tdangling links: mise\'s tracked-configs (review)\tinfo\t0\t1 link(s)' "$LC_OUT/results.tsv"
+  grep -q '^- \[upgrade\] dangling link: /home/pmm/.config/zsh/op.zsh$' "$LC_OUT/snags.txt"
+  not grep -q 'tracked-configs' "$LC_OUT/snags.txt"
+  # mise's alone (a config it tracked was removed: mise's own state) passes
+  lc_init "$T/out2"
+  echo /home/pmm/.local/state/mise/tracked-configs/1a2b3c > "$T/d"
+  run lc_dangling onboard "$T/d"
+  [ "$status" -eq 0 ]
+  grep -q $'onboard\tcheck: no dangling link in ~\tpass' "$LC_OUT/results.tsv"
+  grep -q $'onboard\tdangling links: mise\'s tracked-configs (review)\tinfo' "$LC_OUT/results.tsv"
+  : > "$T/d"
+  lc_init "$T/out3"
+  run lc_dangling onboard "$T/d"
+  [ "$status" -eq 0 ]
+  not grep -q info "$LC_OUT/results.tsv"
+}
+
 @test "lc_sudo_request: what a run that could not sudo asked an admin for" {
   echo "ppm: Installing system packages needs sudo; ask an admin to install: build-essential procps file (it needs sudo: run it in a terminal, or set SUDO_ASKPASS)" > "$T/a"
   [ "$(lc_sudo_request "$T/a")" = "apt build-essential procps file" ]

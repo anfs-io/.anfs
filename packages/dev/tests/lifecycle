@@ -193,15 +193,18 @@ checks() {
     [ ! -e ~/.local/state/ppm/installed/user ] || { ls ~/.local/state/ppm/installed/user; r=1; }
     exit $r'
   step "$loop" "check: lc-base installed" "$T_CHECK" "$m" \
-    'l=$(anfs list) || { echo "$l"; exit 1; }; grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" || { echo "$l"; exit 1; }'
+    'l=$(anfs list); rc=$?; [ $rc = 0 ] && grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" && exit 0
+    echo "$l"; echo "anfs list exit $rc; $(grep -E "^lcuser/lc-base[[:space:]]" <<<"$l" || echo "lcuser/lc-base not listed")"; exit 1'
   step "$loop" "check: lc-hello runs" "$T_CHECK" "$m" 'lc-hello | grep "hello from lcuser"'
   step "$loop" "check: skill lcuser/lc-hello ok" "$T_CHECK" "$m" \
     'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"lcuser/lc-hello\")" || { psm ls; exit 1; }'
   step "$loop" "check: the agent runs (claude --version)" "$T_CHECK" "$m" 'claude --version'
   step "$loop" "check: the tools answer" "$T_CHECK" "$m" \
     'anfs src list && ppm list >/dev/null && pcm ls && psm ls >/dev/null && wsm ls'
-  step "$loop" "check: no dangling link in ~" "$T_CHECK" "$m" \
-    'd=$(find ~ -xdev -xtype l ! -path "*/.cache/*" 2>/dev/null); [ -z "$d" ] || { head -n 20 <<<"$d"; exit 1; }'
+  # the links, then each classed on the host (lc_dangling: mise's own state is review)
+  lc_run "$loop" "dangling links in ~" "$T_CHECK" g_to "$LC_OUT/$loop-dangling.txt" "$m" \
+    'find ~ -xdev -xtype l ! -path "*/.cache/*" 2>/dev/null; exit 0' &&
+    lc_dangling "$loop" "$LC_OUT/$loop-dangling.txt"
   }
 }
 
