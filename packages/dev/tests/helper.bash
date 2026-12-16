@@ -36,11 +36,8 @@ dev_setup() {
   ln -s "$CORE/packages/anfs/home/.local/lib/anfs" "$HOME/.local/lib/anfs"
   printf 'sources:\n' > "$HOME/.config/anfs/user.yml"
   printf 'sources:\n' > "$HOME/.config/anfs/system.yml"
-  WORK="$DEV/home/.local/bin/anfs-work"
   HOOKS="$DEV/home/.local/bin/anfs-hooks"
 }
-
-work() { "$WORK" "$@"; }
 
 # A bare repo <name> with one commit on main, cloneable over file://. Prints its URL.
 mkbare() {

@@ -1,109 +1,32 @@
 # dev — working on the toolkit
 
-Install this package when you are changing the toolkit itself rather than using it. It adds `anfs
-work` (jobs in their own git worktrees), commands for testing installs on machines you can throw
-away, and wires up the git hooks that version packages.
+Install this package when you are changing the toolkit itself rather than using it. It adds
+commands for testing installs on machines you can throw away, and wires up the git hooks that
+version packages. `anfs work` (jobs in their own git worktrees) is core/anfs's (anfs-7834: anfsd's
+dispatch needs it on every host); its docs are core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 ```bash
 anfs src add git@github.com:anfs-io/dev-anfs anfs-dev
 ppm install anfs-dev/dev
 ```
 
-`anfs work` and `anfs hooks` are executables (`~/.local/bin/anfs-work`, `anfs-hooks`) that anfs
-runs for a command it does not declare itself (core's "commands from packages": `anfs help` lists
-them under "From packages", and `anfs work cd` is core's `sh/10-lib/anfs.sh` function). `ppm container`, `ppm vm` and `ppm user`
+`anfs hooks` is an executable (`~/.local/bin/anfs-hooks`) that anfs runs for a command it does not
+declare itself (core's "commands from packages": `anfs help` lists it under "From packages"). `ppm container`, `ppm vm` and `ppm user`
 are still ppm commands, extensions in `~/.local/lib/ppm.d/dev/` (one directory link, core's "Linking"). Run any of them for its usage.
 What follows is what each one is for and when to reach for it.
 
 ## Working on the toolkit
 
-Work on the toolkit is done in jobs, never in the checkouts under `~/.local/share/anfs/sources/`:
-those are the live install (the tools on PATH are linked from them) and stay on main. A job is a
-directory holding a git worktree of every repo the work touches, all on one branch named for the
-job:
+Work on the toolkit is done in jobs (`anfs work`, core/anfs), never in the checkouts under
+`~/.local/share/anfs/sources/`: those are the live install and stay on main. A job's isolation
+variables (`anfs work env`) are what this package's round trips and the harness read:
+`ROUNDTRIP_SRC_ROOT`, `ANFS_WORK_NUMBER` (the boxes' names), `PMM_SOCK_DIR`, `TMPDIR`; and
+`roundtrip-macos` takes the host-wide tart lock (`$ANFS_STATE_HOME/work/tart.lock`). The rest is
+core's `packages/anfs/README.md`, "Jobs: anfs work".
 
-```
-~/work/                       $ANFS_WORK_HOME (the environment only, never a settings file), default ~/work
-  <job>/                      the job's name is the branch's name
-    core/  stack/  anfs-dev/  worktrees of the clones under sources/, named by alias
-    docs/                     a worktree of a repository a space clones
-    .job.yml                  what the job is: branch, number, created, and each repo's origin,
-                              base commit and main branch
-```
-
-```
-anfs work new <job> [repo...] [--from REF]   worktrees on a new branch <job> (default repo: core)
-anfs work add <job> <repo...>                another repo joins the job, on the same branch
-anfs work list                               JOB BRANCH REPOS STATUS NUMBER (keys: job, branch,
-                                             repos[], status, number)
-anfs work show <job>                         each repo: path, branch, ahead of main, dirty; the env
-anfs work path <job> [repo]                  the job's directory, or one repo's worktree
-anfs work cd <job> [repo]                    the same, through the shell function in sh/10-lib/anfs.sh
-anfs work env <job>                          the isolation variables, as export lines
-anfs work run <job> [repo] -- <cmd...>       a command with them set, in the job's directory or
-                                             a repo's worktree (run a core -- bats packages/...)
-anfs work remove [-f] [-y] <job>             worktrees, merged branches, the directory
-```
-
-- A repo is a source's alias (`core`, `stack`, `anfs-dev`, `rjayroach`) or the name of a repository an
-  installed space's `space.yml` clones (`docs`, found through `wsm repo ls --json`: its `path`
-  ends in the name and its `dir` is a clone). A source that is a local path, or has no git, is refused, and so is a job name that
-  is not a branch name, has a `/` or is `main` or `master` (64). A job that exists is 73.
-- `new` cuts each branch from REF, default the repo's main (a branch of that name that exists
-  already is checked out as it is), and wires the git hooks into a source's worktree when the
-  repo has no `core.hooksPath` of its own. It never pushes and never commits.
-- A job's state is the worst of its repos': `missing` (the worktree is gone), `dirty`, `ahead N`
-  (commits not in main, summed), `clean` (nothing done yet), `merged` (its commits are in main).
-  Commits are counted on the branch `<job>` in the origin as well as at the worktree's HEAD, so a
-  worktree that is gone or was switched to another branch does not hide them.
-- `remove` refuses a dirty worktree, a branch with commits not in main, and files in the job's
-  directory that are in no worktree (notes, logs; not an empty directory, nor Claude Code's `.claude/.cc-writes`). `-f` lists what would be lost and asks
-  (`anfs_confirm`; `-y` does not ask). It deletes each branch that is merged into main (with
-  `-f`, the others too), the directory and the job's `TMPDIR` and `PMM_SOCK_DIR`, so the next job
-  of that number starts empty.
-- The number is chosen under a lock (`$ANFS_WORK_HOME/.numbers.lock`), so jobs made at the same
-  moment get different ones.
-
-### Isolation: what a job's tests may share
-
-Each job gets a number at `new`, the lowest free one from 1, kept in `.job.yml`. `anfs work env`
-and `run` derive from it, and core's test helpers and e2e scripts use these when they are set:
-
-| Variable | Value | Why |
-| --- | --- | --- |
-| `ANFS_WORK_JOB` | the job's name | so a helper can tell it runs inside a job |
-| `ANFS_WORK_NUMBER` | the job's number | names that must differ per job (the harness's containers) |
-| `ROUNDTRIP_SRC_ROOT` | `~/work/<job>` | the round trips test this job's trees |
-| `PMM_SOCK_DIR` | `/tmp/pmm-work-<uid>-<n>` | never the live `/tmp/pmm-<uid>` |
-| `PMM_SSH_PORT_BASE` | `2222 + 100 × n` | two jobs' machines never want the same port |
-| `TMPDIR` | `/tmp/anfs-work-<uid>-<n>` | temp homes are found and cleaned per job |
-
-- The round trips take a source the job does not hold (of `core`, `stack` and `anfs-dev`) from the installed
-  sources, by alias.
-- The ISO store (`~/.cache/anfs/isos`) is shared and read-only to every test: an ISO downloads
-  once. The bats helpers use a temp one; only an e2e reads the real store.
-- tart allows two macOS guests in all, and the live install may be using one: `roundtrip-macos`
-  takes a host-wide lock (`$ANFS_STATE_HOME/work/tart.lock`) and says who holds it.
-- podman is shared: the harness adds `ANFS_WORK_NUMBER` to its containers' names.
-- No test in any of core's suites may name `/tmp/pmm-$(id -u)`, a real `*_HOME` or use a broad
-  `pkill`; a bats test in core's anfs suite (`isolation.bats`) greps for them.
-
-### Trying a job's code on live data: `ANFS_WORK`
-
-`ANFS_WORK=<job> <tool> ...` runs the job's copy of an installed tool (`pcm`, `ppm`, `anfs work`,
-stack's tools, ...), with the job's libraries, against this machine's real sources, settings and
-data: `ANFS_WORK=config-03 pcm list`. It says `anfs: running job <job>` once on stderr. A tool the
-job has no copy of runs as installed (with the job's `lib/anfs` when the job has core); a job that
-does not exist is exit 64. It is read from the environment only, never a settings file. Anything
-the command changes is changed for real, so it is for trying a branch by hand, not for tests:
-`anfs work run` unsets it and `anfs work env` starts with `unset ANFS_WORK ANFS_WORK_SAID
-ANFS_EVENTS_SPOOL`, and every test helper unsets it too. `ANFS_EVENTS_SPOOL` (a run anfsd
-dispatched: its own spool) goes with it, so the tests a run starts never emit into the run's spool
-as the run. The rules are core's (`lib/anfs/work.sh`; core AGENTS.md, "Running
-a job's code: ANFS_WORK").
-
-The tests of this package: `bats packages/dev/tests </dev/null`. They run against a core checkout:
-`$ANFS_CORE_DIR`, else the `core` beside this checkout (a job's layout), else the installed one.
+The tests of this package: `bats packages/dev/tests/<file>.bats </dev/null`. They run against a
+core checkout: `$ANFS_CORE_DIR`, else the `core` beside this checkout (a job's layout), else the
+installed one.
 
 ## Three Ways to Test an Install
 

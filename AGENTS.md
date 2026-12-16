@@ -6,7 +6,7 @@ about the tooling around it. It is a source of your own list, `user.yml` (`anfs 
 
 ## Layout
 
-- `packages/dev/` — `anfs work` (jobs in git worktrees), `anfs hooks` and the git hooks,
+- `packages/dev/` — `anfs hooks` and the git hooks,
   `ppm container`, `ppm vm`, `ppm user` (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
   linked as one directory, `~/.local/lib/ppm.d/dev`: core's AGENTS.md, "Linking"). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
@@ -59,7 +59,8 @@ by hand; an inactive source (`active: false`) is wired only by name, and `uninst
 the hooks out of every one.
 The package's `post_install` runs `anfs hooks install`, and its `post_remove` runs
 `anfs hooks uninstall --all`. Re-run `anfs hooks install` after `anfs src add`, since `post_install`
-can't know about a repo added later. `anfs work new` wires the hooks into a job's worktrees itself.
+can't know about a repo added later. `anfs work new` (core/anfs's since anfs-7834) wires the hooks
+into a job's worktrees itself.
 
 How it is wired, and why:
 

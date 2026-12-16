@@ -11,8 +11,8 @@
     first=$(grep -n 'lib/anfs/\|\$ANFS_LIB/' "$f" | grep 'source ' | head -1)
     [[ "$first" == *bash.sh* ]] || { echo "$f: first lib/anfs source is: $first"; return 1; }
   done
-  # anfs-hooks, anfs-work and the two hooks
-  (( n >= 4 ))
+  # anfs-hooks and the two hooks (anfs-work is core/anfs's: anfs-7834)
+  (( n >= 3 ))
 }
 
 @test "every entry point parses" {
@@ -20,4 +20,9 @@
   for f in "$BATS_TEST_DIRNAME"/../home/.local/bin/* "$BATS_TEST_DIRNAME"/../home/.config/git/ppm-hooks/pre-*; do
     bash -n "$f" || { echo "$f does not parse"; return 1; }
   done
+}
+
+@test "anfs work is core/anfs's: this package ships no anfs-work, nor its tests (anfs-7834)" {
+  [ ! -e "$BATS_TEST_DIRNAME/../home/.local/bin/anfs-work" ]
+  [ ! -e "$BATS_TEST_DIRNAME/work.bats" ]
 }
