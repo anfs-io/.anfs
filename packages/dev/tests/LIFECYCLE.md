@@ -19,9 +19,13 @@ and pulls it as it would GitHub's: a bare repository's path would be linked as a
 no files in it (core 0.38.4 refuses one, naming its file:// URL). GitHub's core and stack are reached anonymously (they are public); in `upgrade` they are
 pinned to the old commits by git's environment config (`lc_pin_env`), so the clones' remotes are
 GitHub's own and the later `git pull` fetches GitHub's main, as bp1's did. Old core cannot install itself on
-a fresh machine (`anfs install system` wants pcm before the stack installs it: fixed in core
-0f664be), so the loop does what a person would have then: `ppm install core/pcm` and install.sh
-again (an `info` row, not a fail). The old shape lists lcuser under the alias `user`, as old core's
+a fresh machine, so each time install.sh stops on one of its own known failures (`lc_old_core_known`)
+the loop does what a person would have then and runs install.sh again (an `info` row each, not a
+fail; another failure, or the same one twice, fails the loop): `anfs install system` wants pcm
+before the stack installs it (fixed in core 0f664be): `ppm install core/pcm`; then pcm 0.4.2
+validates core/ui, whose allowed mount is core/nats's reader password, and old core's system stack
+has no core/nats (fixed in pcm 0.16.2, anfs-cs1r): the bus's passwords, made with old core's own
+`anfs_bus_nats_users` as core/nats's post_install would (not the bus itself). The old shape lists lcuser under the alias `user`, as old core's
 install.sh registers `--repo` (fixtures' README). In `remote`, install.sh before core 0.38.4 asks for the
 Homebrew prefix again after a person made it for `agent`; the loop then has the person run
 Homebrew's installer as `agent` and records a snag.
@@ -75,11 +79,11 @@ anfs work run <job> anfs-dev -- packages/dev/tests/lifecycle --local onboard rei
 
 | File | |
 | --- | --- |
-| `results.tsv` | loop, step, result (`pass`, `fail`, `timeout`, `skip`, `info`), seconds, note: the table's rows |
+| `results.tsv` | loop, step, result (`pass`, `fail`, `timeout`, `skip`, `info`), seconds, note: the table's rows. A step's own timeout is always a `timeout` row (exit 124); a step whose log was silent for its last minute or more (`LC_QUIET_MIN`, 60 s) says `quiet for its last Ns`: the time went to a wait after its last line, not to the work its log shows |
 | `snags.txt` | one line per snag: a step that failed or timed out, a warning a step printed, each thing implode left or deleted. File each: `chorus new item --kind bug --unit <unit> "<line>"` |
 | `logs/<loop>/NN-<step>.log` | each step's output |
 | `<loop>-before.state`, `*-after-implode.state` | the guest's state (lifecycle.bash, `LC_STATE_SCRIPT`) |
-| `<loop>-leftovers.tsv` | the diff, a class per line: `left` (fails), `deleted` (fails), `kept` (implode keeps it on purpose: Homebrew and yq, mise, mise's tools, podman's storage, GitHub's host keys, spaces), `review` (system software and its units, repositories and keys: install.sh's prerequisites and the distro's podman stay with the system, with the user units and processes podman's apt dependencies bring (dbus, gpg-agent, keyboxd, dirmngr, podman-*, catatonit) and netavark's units with the system wants directories they are linked into (`default.target.wants`, `firewalld.service.wants`); and, marked `(gone)`, what the system removed meanwhile (apt-listchanges's timer link); read them). The test's own processes (curl) and its ssh session's `session-N.scope` are not counted; Homebrew's `~/.config/homebrew/trust.json` and its `.lock` are `kept`. Empty `~/.config/systemd/user/*.target.wants` stay `left`: anfs's and podman's enable made them, and core's remove is to prune them |
+| `<loop>-leftovers.tsv` | the diff, a class per line: `left` (fails), `deleted` (fails), `kept` (implode keeps it on purpose: Homebrew and yq, mise, mise's tools, podman's storage, GitHub's host keys, spaces), `review` (system software and its units, repositories and keys: install.sh's prerequisites and the distro's podman stay with the system, with the user units and processes podman's apt dependencies bring (dbus, gpg-agent, keyboxd, dirmngr, podman-*, catatonit) and netavark's units with the system wants directories they are linked into (`default.target.wants`, `firewalld.service.wants`); and, marked `(gone)`, what the system removed meanwhile (apt-listchanges's timer link); read them). The test's own processes (curl) and its ssh session's `session-N.scope` are not counted; Homebrew's `~/.config/homebrew/trust.json` and its `.lock` are `kept`. Empty `~/.config/systemd/user/*.target.wants`, `~/.config/systemd/user` and `~/.config/systemd` stay `left`: core's unit removal prunes them (anfs 0.39.3, podman 0.3.2) |
 | `*.fp` | the fingerprints reinstall compares (packages, stacks, skills, sources, `~/.config/anfs`, user units) |
 | `upgrade-old.txt` | what the old install was (versions, lists, packages), before the upgrade |
 

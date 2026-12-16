@@ -87,6 +87,28 @@ setup() {
   [ ! -s "$LC_OUT/snags.txt" ]
 }
 
+@test "lc_run: a step that ended after a long silence says so, an exit in LC_EXPECT too (not a timeout)" {
+  LC_QUIET_MIN=1 LC_EXPECT=69 run lc_run l "old install" 30 bash -c 'echo "pcm is not installed"; sleep 2; exit 69'
+  [ "$status" -eq 69 ]
+  [ "$(cut -f3 "$LC_OUT/results.tsv")" = info ]
+  grep -Eq $'\t[0-9]+\texit 69: pcm is not installed; quiet for its last [0-9]+s' "$LC_OUT/results.tsv" ||
+    { cat "$LC_OUT/results.tsv"; return 1; }
+  # a step that printed to its end says nothing of the kind
+  LC_QUIET_MIN=60 lc_run l "busy" 10 bash -c 'echo done' 2>/dev/null
+  not grep -q "busy.*quiet" "$LC_OUT/results.tsv"
+}
+
+@test "lc_old_core_known: old core's own failures a person worked around, by their log" {
+  printf '%s\n' "anfs install system" "anfs: pcm is not installed, and the stack has containers (ppm install core/pcm)" > "$T/a.log"
+  [ "$(lc_old_core_known "$T/a.log")" = pcm-first ]
+  printf '%s\n' "pcm: core/ui: compose.yml: allowed mount '\${HOME}/.local/state/nats/users/reader' (/home/pmm/.local/state/nats/users/reader) does not exist" > "$T/b.log"
+  [ "$(lc_old_core_known "$T/b.log")" = ui-reader ]
+  echo "something else broke" > "$T/c.log"
+  run lc_old_core_known "$T/c.log"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+}
+
 @test "lc_warnings: a tool's warning is a snag; Homebrew's own is not" {
   printf '%s\n' 'warning: rws-anfs lists no source for the repo itself' \
     'Warning: You are using macOS' '==> Pouring yq' 'WARNING: apt does not have a stable CLI interface.' > "$T/log"

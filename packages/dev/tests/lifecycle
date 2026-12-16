@@ -271,22 +271,46 @@ loop_upgrade() {
     git -C "$USRC_DIR" update-ref refs/heads/main refs/tags/old' || return 1
   step upgrade "old: clone core (bp1's first install)" "$T_STEP" "$m" "$pin"'
     git clone -q https://github.com/anfs-io/system ~/.local/share/anfs/sources/core' || return 1
-  # Old core cannot install itself on a fresh machine: its last step, anfs install system, wants
-  # pcm before the stack's own packages put it there (fixed in core 0f664be, 2026-12-13). bp1 was
-  # never fresh at that commit; a person then would install core/pcm and run install.sh again.
-  LC_EXPECT=69 step upgrade "old: install.sh --repo lcuser" "$T_INSTALL" "$m" "$pin"'
-    bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"'
-  case "$?" in
-    0) ;;
-    69) grep -q "pcm is not installed, and the stack has containers" "$LC_STEP_LOG" || {
-          lc_record upgrade "old: install.sh exit 69" fail 0 "not old core's known one (log: $LC_STEP_LOG)"; return 1; }
+  # Old core cannot install itself on a fresh machine (bp1 was never fresh at that commit), so the
+  # run does what a person then would, each time install.sh stops on one of old core's own known
+  # failures (lifecycle.bash: lc_old_core_known), and runs it again: an info row each, never a
+  # snag, as both are fixed since. Any other failure, or the same one twice, fails the loop.
+  #   pcm-first  anfs install system wants pcm before its own packages put it there (core
+  #              0f664be): the person installs core/pcm
+  #   ui-reader  pcm 0.4.2 validates core/ui, whose allowed mount is core/nats's reader password,
+  #              and old core's system stack has no core/nats (anfs-cs1r): the person makes the
+  #              bus's user passwords as core/nats's post_install would (anfs_bus_nats_users, old
+  #              core's own function), not the whole bus: nats is not the old setup's
+  local rc known seen="" sfx=""
+  for _ in 1 2 3; do
+    LC_EXPECT="1 69" step upgrade "old: install.sh --repo lcuser$sfx" "$T_INSTALL" "$m" "$pin"'
+      bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"'
+    rc=$?
+    (( rc == 0 )) && break
+    sfx=" (again)"
+    known=$(lc_old_core_known "$LC_STEP_LOG")
+    if [[ -z "$known" || " $seen " == *" $known "* ]]; then
+      # an exit LC_EXPECT made info is a failure here; lc_run recorded any other itself
+      local why="not old core's known one"
+      [[ -z "$known" ]] || why="$known again: the workaround did not hold"
+      (( rc != 1 && rc != 69 )) || lc_record upgrade "old: install.sh exit $rc" fail 0 "$why (log: $LC_STEP_LOG)"
+      return 1
+    fi
+    seen+=" $known"
+    case "$known" in
+      pcm-first)
         lc_record upgrade "old core: anfs install system wants pcm first" info 0 "old core's own, fixed in core 0f664be: core/pcm by hand, install.sh again"
         step upgrade "old: ppm install core/pcm (a person, then)" "$T_INSTALL" "$m" "$pin"'
-          ppm install core/pcm' || return 1
-        step upgrade "old: install.sh --repo lcuser (again)" "$T_INSTALL" "$m" "$pin"'
-          bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"' || return 1 ;;
-    *) return 1 ;;
-  esac
+          ppm install core/pcm' || return 1 ;;
+      ui-reader)
+        lc_record upgrade "old core: pcm wants nats's reader for core/ui" info 0 "old core's own (pcm 0.4.2; fixed in pcm 0.16.2, anfs-cs1r): the bus's passwords made as core/nats would, install.sh again"
+        step upgrade "old: the bus's passwords, as core/nats makes them (a person, then)" "$T_CHECK" "$m" '
+          l=~/.local/share/anfs/sources/core/packages/anfs/home/.local/lib/anfs
+          source "$l/paths.sh" && source "$l/bus.sh" && anfs_bus_paths && anfs_bus_nats_users || exit 1
+          ls -l "$NATS_STATE_HOME/users"; [ -s "$NATS_STATE_HOME/users/reader" ]' || return 1 ;;
+    esac
+  done
+  (( rc == 0 )) || { lc_record upgrade "old: install.sh" fail 0 "still failing after 3 runs (log: $LC_STEP_LOG)"; return 1; }
   step upgrade "old: anfs install lc-base" "$T_INSTALL" "$m" "$pin"'
     anfs install -y lc-base'
   step upgrade "old: core and stack still at the pinned commits" "$T_CHECK" "$m" '

@@ -78,10 +78,30 @@ lc_last_line() {
   grep -v '^[[:space:]]*$' "$1" 2>/dev/null | tail -n 1 | cut -c1-160
 }
 
+# lc_mtime <file>: its modification time, in epoch seconds (GNU stat, else BSD's)
+lc_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
+
+# lc_old_core_known <log>: which of old core's (00c99a7's) own failures on a fresh machine the log
+# shows, that a person then worked around; nothing (status 1) for any other. Both fixed since.
+#   pcm-first  anfs install system wants pcm before its own packages put it there (core 0f664be)
+#   ui-reader  pcm validates core/ui, whose allowed mount is core/nats's reader password file,
+#              and old core's system stack has no core/nats to make it (anfs-cs1r, pcm 0.16.2)
+lc_old_core_known() {
+  local l
+  l=$(cat "$1" 2>/dev/null) || return 1
+  if grep -q "pcm is not installed, and the stack has containers" <<<"$l"; then echo pcm-first
+  elif grep -Eq "allowed mount '[^']*/nats/users/reader'.* does not exist" <<<"$l"; then echo ui-reader
+  else return 1
+  fi
+}
+
 # lc_run <loop> <step> <seconds> <cmd...>: runs the command under a timeout, stdin from
 # /dev/null, its output to the step's log; records pass, fail (exit N: the log's last line) or
 # timeout. Returns the command's status (124: timed out). LC_STEP_LOG is the log's path. An exit
 # listed in LC_EXPECT (e.g. 77, "needs a terminal", in a hands-off run) is recorded as info.
+# A step whose log was silent for its last LC_QUIET_MIN seconds (60) or more, and that was not
+# timed out, says so in its note: the time went to a wait after the last line it printed (a
+# guest-side wait or a process holding the session open), not to the work the log shows.
 LC_STEP_N=0
 lc_run() {
   local loop="$1" step="$2" secs="$3" start rc
@@ -93,14 +113,17 @@ lc_run() {
   start=$SECONDS
   lc_timeout "$secs" "$@" </dev/null >"$LC_STEP_LOG" 2>&1
   rc=$?
+  local quiet="" m
+  m=$(lc_mtime "$LC_STEP_LOG") && [[ "$m" =~ ^[0-9]+$ ]] && (( rc != 124 )) &&
+    (( EPOCHSECONDS - m >= ${LC_QUIET_MIN:-60} )) && quiet="; quiet for its last $((EPOCHSECONDS - m))s"
   if (( rc == 0 )); then
-    lc_record "$loop" "$step" pass $((SECONDS - start))
+    lc_record "$loop" "$step" pass $((SECONDS - start)) "${quiet#; }"
   elif [[ " ${LC_EXPECT:-} " == *" $rc "* ]]; then
-    lc_record "$loop" "$step" info $((SECONDS - start)) "exit $rc: $(lc_last_line "$LC_STEP_LOG")"
+    lc_record "$loop" "$step" info $((SECONDS - start)) "exit $rc: $(lc_last_line "$LC_STEP_LOG")$quiet"
   elif (( rc == 124 )); then
     lc_record "$loop" "$step" timeout $((SECONDS - start)) "log: $LC_STEP_LOG"
   else
-    lc_record "$loop" "$step" fail $((SECONDS - start)) "exit $rc: $(lc_last_line "$LC_STEP_LOG") (log: $LC_STEP_LOG)"
+    lc_record "$loop" "$step" fail $((SECONDS - start)) "exit $rc: $(lc_last_line "$LC_STEP_LOG")$quiet (log: $LC_STEP_LOG)"
   fi
   lc_warnings "$loop" "$step" "$LC_STEP_LOG"
   return $rc
