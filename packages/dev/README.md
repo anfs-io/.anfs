@@ -45,7 +45,7 @@ anfs work run <job> [repo] -- <cmd...>       a command with them set, in the job
 anfs work remove [-f] [-y] <job>             worktrees, merged branches, the directory
 ```
 
-- A repo is a source's alias (`core`, `stack`, `anfs-dev`, `user`) or the name of a repository an
+- A repo is a source's alias (`core`, `stack`, `anfs-dev`, `rjayroach`) or the name of a repository an
   installed space's `space.yml` clones (`docs`, found through `wsm repo ls --json`: its `path`
   ends in the name and its `dir` is a clone). A source that is a local path, or has no git, is refused, and so is a job name that
   is not a branch name, has a `/` or is `main` or `master` (64). A job that exists is 73.

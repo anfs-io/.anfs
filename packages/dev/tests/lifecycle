@@ -186,6 +186,12 @@ checks() {
   step "$loop" "check: no .list or anfs.conf left" "$T_CHECK" "$m" \
     'f=$(ls -d ~/.config/anfs/*.list ~/.config/anfs/anfs.conf 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
   step "$loop" "check: anfs src show lcuser" "$T_CHECK" "$m" 'anfs src show lcuser'
+  # no `user` alias (core anfs-xyil): the old shape's `user` source is renamed by the upgrade
+  step "$loop" "check: no source user, nothing installed as user/*" "$T_CHECK" "$m" '
+    r=0; s=$(anfs src list --json); yq -p json -e ".[] | select(.source == \"user\")" <<<"$s" >/dev/null 2>&1 && { echo "a source user"; r=1; }
+    [ ! -e ~/.local/share/anfs/sources/user ] || { echo "sources/user"; r=1; }
+    [ ! -e ~/.local/state/ppm/installed/user ] || { ls ~/.local/state/ppm/installed/user; r=1; }
+    exit $r'
   step "$loop" "check: lc-base installed" "$T_CHECK" "$m" \
     'l=$(anfs list) || { echo "$l"; exit 1; }; grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" || { echo "$l"; exit 1; }'
   step "$loop" "check: lc-hello runs" "$T_CHECK" "$m" 'lc-hello | grep "hello from lcuser"'
