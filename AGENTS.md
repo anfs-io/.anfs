@@ -14,8 +14,8 @@ about the tooling around it. It is a source of your own list, `user.yml` (`anfs 
   `lifecycle`, the onboard, implode, upgrade and hands-off loops on pmm debian-13 guests
   (`LIFECYCLE.md`, with `fixtures/lifecycle`, a user source in its old and new shapes).
 - `containers/anfs-test-debian`, `containers/anfs-test-fedora` — the Linux test boxes, pcm services
-- `machines/anfs-test-macos` — the macOS test box, a pmm machine; `machines/images/anfs-test-macos`
-  is its image, and `machines/images/anfs-dev` a Debian image with the toolkit installed. Both
+- `machines/anfs-test-macos` — the macOS test box, a pmm machine; `images/anfs-test-macos`
+  is its image, and `images/anfs-dev` a Debian image with the toolkit installed. Both
   build on core's base images with `from:` (core is lower priority, which is the way `from:`
   resolves).
 - `spaces/space.yml` — the `anfs-dev` space (`~/spaces/anfs-dev`): wsm clones `anfs-io/docs` into
@@ -32,7 +32,7 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 | `packages/<p>/` | `package.yml` |
 | `containers/<c>/` | `container.yml` |
 | `machines/<m>/` | `machine.yml` |
-| `machines/images/<i>/` | `image.yml` |
+| `images/<i>/` (and `machines/images/<i>/`, images' place before core/pmm 0.15.0) | `image.yml` |
 | `stacks/<s>/` | `stack.yml` |
 
 It then refuses the commit if any definition's directory would be left without its manifest (one
@@ -153,7 +153,7 @@ add the other mounted sources (anfs-dev, acme, a job's others) with `anfs src ad
 `anfs src update`, as a person would; `ppm container|vm install` add none.
 
 `ppm vm` differs from `ppm container` in four places, each forced by the platform rather than by
-taste (the first two live in the image, `machines/images/anfs-test-macos/provision/10-provision.sh`; the
+taste (the first two live in the image, `images/anfs-test-macos/provision/10-provision.sh`; the
 second two in the tart backend: pmm's `tart.sh`, and its machine and snapshot code over it):
 
 - **`/src` comes from `/etc/synthetic.conf`**, realized at boot. tart mounts shares under

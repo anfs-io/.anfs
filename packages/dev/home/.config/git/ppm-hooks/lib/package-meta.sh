@@ -7,17 +7,19 @@
 
 # Every kind of resource directory and the manifest it holds: "<parent dir>:<manifest>". A
 # resource is a directory right under <parent dir>; a new kind is one line. The more specific
-# parent comes first: machines/images/<i> is an image, not a machine named images.
+# parent comes first: machines/images/<i> (images before core/pmm 0.15.0, read for one release)
+# is an image, not a machine named images.
 META_KINDS=(
   "packages:package.yml"
   "containers:container.yml"
+  "images:image.yml"
   "machines/images:image.yml"
   "machines:machine.yml"
   "stacks:stack.yml"
 )
 
 # The resource directory a repo path belongs to and its manifest, as "<dir> <manifest>"
-# (machines/images/z/provision/10.sh -> "machines/images/z image.yml"); nothing for a path that
+# (images/z/provision/10.sh -> "images/z image.yml"); nothing for a path that
 # is in no resource (README.md, containers/README.md, machines/sizes.yml)
 # Usage: meta_resource <path>
 meta_resource() {

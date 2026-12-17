@@ -137,13 +137,13 @@ hookrepo() {
   url=$(mkbare r)
   git clone -q "$url" "$T/r"
   R="$T/r"
-  mkdir -p "$R/packages/p" "$R/containers/x" "$R/stacks/y" "$R/machines/images/z" "$R/machines/m"
+  mkdir -p "$R/packages/p" "$R/containers/x" "$R/stacks/y" "$R/images/z" "$R/machines/m"
   echo 'version: 0.1.0' > "$R/packages/p/package.yml"
   echo 'services: {}' > "$R/containers/x/compose.yml"
   echo 'version: 0.1.0' > "$R/containers/x/container.yml"
   echo 'version: 0.1.0' > "$R/stacks/y/stack.yml"
   echo y > "$R/stacks/y/README.md"
-  printf '# an image\nversion: 0.1.0\ndescription: z\n' > "$R/machines/images/z/image.yml"
+  printf '# an image\nversion: 0.1.0\ndescription: z\n' > "$R/images/z/image.yml"
   printf '# a machine\nimage: z\n' > "$R/machines/m/machine.yml"
   echo notes > "$R/containers/README.md"
   echo 'default: {}' > "$R/machines/sizes.yml"
@@ -173,7 +173,7 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
 @test "pre-push: bumps what the push changes in one commit, refuses, and the next push takes it" {
   hookrepo
   echo a >> "$R/containers/x/compose.yml"
-  mkdir -p "$R/machines/images/z/provision"; echo c > "$R/machines/images/z/provision/10.sh"
+  mkdir -p "$R/images/z/provision"; echo c > "$R/images/z/provision/10.sh"
   git -C "$R" add -A; git -C "$R" commit -q -m one
   echo x > "$R/packages/p/README.md"
   git -C "$R" add -A; git -C "$R" commit -q -m two
@@ -181,7 +181,7 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
   [ "$status" -ne 0 ]
   [[ "$output" == *"containers/x — bumped to 0.1.1"* ]]
   [[ "$output" == *"error: bumped: push again"* ]]
-  [ "$(git -C "$R" log -1 --format=%s)" = "versions: containers/x 0.1.1, machines/images/z 0.1.1, p 0.1.1" ]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: containers/x 0.1.1, images/z 0.1.1, p 0.1.1" ]
   [ "$(in_head stacks/y/stack.yml)" = 0.1.0 ]
   [ "$(in_remote containers/x/container.yml)" = 0.1.0 ]     # nothing went
   [ -z "$(git -C "$R" status --porcelain)" ]
@@ -308,15 +308,19 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
 
 @test "pre-commit: a new resource gets its manifest at 0.1.0; one without a version gets one" {
   hookrepo
-  mkdir -p "$R/containers/new" "$R/machines/images/n"
+  mkdir -p "$R/containers/new" "$R/images/n" "$R/machines/images/o"
   echo 'services: {}' > "$R/containers/new/compose.yml"
-  echo x > "$R/machines/images/n/notes"
+  echo x > "$R/images/n/notes"
+  echo x > "$R/machines/images/o/notes"
   echo 'cpus: 2' >> "$R/machines/m/machine.yml"
   git -C "$R" add -A
   run git -C "$R" commit -q -m new
   [ "$status" -eq 0 ]
   [ "$(in_head containers/new/container.yml)" = 0.1.0 ]
-  [ "$(in_head machines/images/n/image.yml)" = 0.1.0 ]
+  [ "$(in_head images/n/image.yml)" = 0.1.0 ]
+  # the old place of images (before core/pmm 0.15.0) is still an image's
+  [ "$(in_head machines/images/o/image.yml)" = 0.1.0 ]
+  [ ! -e "$R/machines/images/machine.yml" ]
   [ "$(in_head machines/m/machine.yml)" = 0.1.0 ]
   # after the file's opening comment
   [ "$(git -C "$R" show HEAD:machines/m/machine.yml | sed -n 2p)" = "version: 0.1.0" ]
