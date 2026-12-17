@@ -25,7 +25,7 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 
 ## Git Hooks
 
-`anfs-dev/dev` ships two git hooks: `pre-commit` creates the manifest of a resource that has none and checks them all, and `pre-push` bumps the patch version of each resource a push changes. A resource is a directory with a manifest named for its kind:
+`anfs-dev/dev` ships two git hooks: `pre-commit` creates the manifest of a definition that has none and checks them all, and `pre-push` bumps the patch version of each definition a push changes. A definition is a directory with a manifest named for its kind:
 
 | Directory | Manifest |
 |-----------|----------|
@@ -35,10 +35,10 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 | `machines/images/<i>/` | `image.yml` |
 | `stacks/<s>/` | `stack.yml` |
 
-It then refuses the commit if any resource directory would be left without its manifest (one
-deleted on its own, or a resource that predates the hook), or with one that is not a YAML map
+It then refuses the commit if any definition's directory would be left without its manifest (one
+deleted on its own, or a definition that predates the hook), or with one that is not a YAML map
 (`package.yml`: with `categories`, if present, a list, and `description`, if present, one line of text; checked when `yq` is installed). A
-manifest without a `version:` gets `0.1.0`. Files in no resource (`containers/README.md`,
+manifest without a `version:` gets `0.1.0`. Files in no definition (`containers/README.md`,
 `machines/profiles.yml`) are left alone. The table is `META_KINDS` in `lib/package-meta.sh`: a
 new kind is one line. The files live in the package at
 `packages/dev/home/.config/git/ppm-hooks/` and are stowed to `~/.config/git/ppm-hooks/`.
@@ -77,8 +77,8 @@ How it is wired, and why:
 - A `core.hooksPath` pointing at a missing directory is harmless — git finds no hooks and commits
   normally — so a leftover setting can never block a commit.
 
-The bump happens **at push time**, once per push. For each branch pushed, `pre-push` takes the range from the remote's ref to the pushed commit (a new branch: from where it meets the remote's `HEAD`, else `main`/`master`) and bumps the patch level of each resource with a file changed in it whose version is still the one the remote has. A resource new in the range, a version already raised in it (by hand, or by the last bump), and one that isn't `N.N.N` are left alone; a repo that tracks nothing of the remote gets no bumps, so a new resource goes out at `0.1.0`.
-The bumps are one commit on HEAD, `versions: <resource> <version>, ...` (a package by its name, the rest by their path), and the hook then **refuses the push** with `bumped: push again`; the same command pushes again with the bump in it. Refusing rather than pushing from inside the hook keeps git's own push the only one, so its output and exit status mean what they say.
+The bump happens **at push time**, once per push. For each branch pushed, `pre-push` takes the range from the remote's ref to the pushed commit (a new branch: from where it meets the remote's `HEAD`, else `main`/`master`) and bumps the patch level of each definition with a file changed in it whose version is still the one the remote has. A definition new in the range, a version already raised in it (by hand, or by the last bump), and one that isn't `N.N.N` are left alone; a repo that tracks nothing of the remote gets no bumps, so a new definition goes out at `0.1.0`.
+The bumps are one commit on HEAD, `versions: <definition> <version>, ...` (a package by its name, the rest by their path), and the hook then **refuses the push** with `bumped: push again`; the same command pushes again with the bump in it. Refusing rather than pushing from inside the hook keeps git's own push the only one, so its output and exit status mean what they say.
 Only a push of HEAD is bumped: another branch that needs one is refused, to be pushed from where it is checked out. A manifest with changes of its own is refused too (commit or stash it). Other staged and unstaged work stays as it is: the commit takes only the manifests. `git push --no-verify` skips the hook.
 Because the range is what the remote has, a rebase, an amend or main pushed before a job's branch was rebased onto it needs nothing by hand: the next push compares against the remote as it is.
 
@@ -115,7 +115,7 @@ podman machine cannot start (the check is that pcm reports it and implode leaves
   the round trip).
 - `--all` holds `$HOME` to the stricter standard of `anfs implode --all`, and `--scratch` starts
   from a bare image so install.sh installs Homebrew itself (and `--all` must remove it).
-- `packages/dev/tests/fixtures/acme` is a stand-in org source with every resource kind: a package depending on
+- `packages/dev/tests/fixtures/acme` is a stand-in org source with every kind: a package depending on
   another source's, a container, a skill, and two spaces.
 - The round trip starts from a `bootstrap` snapshot (Homebrew, yq, mise; passwordless sudo),
   built on first use, and tests a copy of the checkouts in `ROUNDTRIP_SRC_ROOT`: a job's directory

@@ -93,7 +93,7 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 
 ## Git Hooks
 
-`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows: `pre-commit` keeps every resource's manifest in place and every package's shell snippet in a band directory (`home/.config/<sh|zsh|bash>/<band>/<file>`, ADR anfs-001), and `pre-push` bumps the patch version of each resource a push changes.
+`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows: `pre-commit` keeps every definition's manifest in place and every package's shell snippet in a band directory (`home/.config/<sh|zsh|bash>/<band>/<file>`, ADR anfs-001), and `pre-push` bumps the patch version of each definition a push changes.
 
 This is an install step rather than repo content because **git does not carry hooks through a
 clone** — a hook committed to a repository does nothing for whoever clones it. So the hook files
@@ -105,7 +105,7 @@ The setting is always written per repo, never globally. A global `core.hooksPath
 repository on the machine *and* suppresses each one's own `.git/hooks`, which would silently
 disable husky, lefthook or overcommit in unrelated projects.
 
-The version bump happens **at push time**: `pre-push` bumps each resource changed since what the remote has, unless its version was raised already, commits the bumps as one `versions: ...` commit and refuses the push with `bumped: push again`. Push again and it goes, bump included. A rebase or an amend needs nothing by hand, and `git push --no-verify` skips it. The details are in anfs-dev's AGENTS.md, "Git Hooks".
+The version bump happens **at push time**: `pre-push` bumps each definition changed since what the remote has, unless its version was raised already, commits the bumps as one `versions: ...` commit and refuses the push with `bumped: push again`. Push again and it goes, bump included. A rebase or an amend needs nothing by hand, and `git push --no-verify` skips it. The details are in anfs-dev's AGENTS.md, "Git Hooks".
 
 Because hooks are wired per repo, `anfs hooks install` has to be re-run after `anfs src add` — this
 package's install hook cannot know about a repo you add later.
