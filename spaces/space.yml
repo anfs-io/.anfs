@@ -19,6 +19,11 @@ skills:
   - repo: vercel-labs/agent-skills
     skills:
       - web-design-guidelines
+  # a one-shot, read-only quality audit of a repo (a prompt only: no scripts, no network), on
+  # trial against core and stack (anfs-gvlp)
+  - repo: DietrichGebert/ponytail
+    skills:
+      - ponytail-audit
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
