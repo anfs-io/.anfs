@@ -1,9 +1,12 @@
 id: tkj76y3nfx
----
+# docs is the space's docs store (chorus's items and documents, anfs-49apq); runtime is code,
+# governed by it; events is read by its reports, never governed
 repositories:
   - url: git@github.com:anfs-io/docs
+    role: docs
   - url: git@github.com:anfs-io/runtime
   - url: git@github.com:anfs-io/events
+    role: reference
 links: [{src: ~/.local/share/anfs/sources}]
 skills:
   - repo: mattpocock/skills
@@ -37,6 +40,13 @@ skills:
 # says who answers each step, and is in force only once the person accepts it at a terminal
 # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
 approvals: {merge: person, install: person, push: person}
+
+# What governs the space (chorus 0.26, anfs-49apq): chorus blocks an edit on the default branch
+# of the space's code repos (runtime) and of the repos named here, outside its tree. approvals:
+# stays at the top level above until the installed anfsd reads policy.approvals (v0.8.1).
+policy:
+  guard: block
+  governs: [core, stack, anfs-dev, anfs-admin/website, anfs-admin/infra]
 
 # The interactive coordinator (agents/06): the first Claude Code session started at this space's
 # root (`wsm cd anfs-dev`) holds the space's coordinator role and is woken by its events, the

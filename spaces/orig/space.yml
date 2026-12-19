@@ -1,4 +1,6 @@
 ---
 repositories:
   - url: git@github.com:anfs-io/marketplace
+    role: reference          # earlier code, read only: not governed by anfs-dev's docs store
   - url: git@github.com:anfs-io/ans
+    role: reference
