@@ -1,12 +1,12 @@
 id: tkj76y3nfx
-# docs is the space's docs store (chorus's items and documents, anfs-49apq); runtime is code,
-# governed by it; events is read by its reports, never governed
+# docs is the space's docs store (chorus's items and documents, anfs-49apq: stores: below);
+# runtime is in its tree, guarded; events is read by its reports, never guarded (guard.except)
 repositories:
   - url: git@github.com:anfs-io/docs
-    role: docs
   - url: git@github.com:anfs-io/runtime
   - url: git@github.com:anfs-io/events
-    role: reference
+stores:
+  docs: docs
 links: [{src: ~/.local/share/anfs/sources}]
 skills:
   - repo: mattpocock/skills
@@ -41,12 +41,13 @@ skills:
 # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
 approvals: {merge: person, install: person, push: person}
 
-# What governs the space (chorus 0.26, anfs-49apq): chorus blocks an edit on the default branch
-# of the space's code repos (runtime) and of the repos named here, outside its tree. approvals:
-# stays at the top level above until the installed anfsd reads policy.approvals (v0.8.1).
-policy:
-  guard: block
-  governs: [core, stack, anfs-dev, anfs-admin/website, anfs-admin/infra]
+# The guard (stack/chorus, anfs-hgiui): chorus blocks an edit on the default branch of the
+# space's tree (runtime; orig's repos are read only, so left out) and of the repos also names,
+# outside its tree.
+guard:
+  level: block
+  except: [events, anfs-dev/orig/marketplace, anfs-dev/orig/ans]
+  also: [core, stack, anfs-dev, anfs-admin/website, anfs-admin/infra]
 
 # The interactive coordinator (agents/06): the first Claude Code session started at this space's
 # root (`wsm cd anfs-dev`) holds the space's coordinator role and is woken by its events, the
@@ -60,6 +61,8 @@ access:
   - {path: ~/.local/share/anfs/sources, mode: read}
 agents:
   maintainer: {harness: claude, concurrency: 1, budget_usd: 10}
+# dispatch: stays (not rules:, wake:) while this machine's anfsd is older than v0.9.0, which
+# alone reads rules: (anfs-jk4ju); wsm validate warns of it until then
 dispatch:
   - {name: fix-core-report, on: {type: report.filed, data: {to: file, package: "core/*"}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [core]},
