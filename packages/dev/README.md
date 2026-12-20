@@ -1,8 +1,8 @@
 # dev — working on the toolkit
 
 Install this package when you are changing the toolkit itself rather than using it. It adds
-commands for testing installs on machines you can throw away, and wires up the git hooks that
-version packages. `anfs work` (jobs in their own git worktrees) is core/anfs's (anfs-7834: anfsd's
+commands for testing installs on machines you can throw away. The git hooks that version
+packages, and `anfs hooks`, are core/anfs's since dev 0.5.0 (core's AGENTS.md, "Git hooks"). `anfs work` (jobs in their own git worktrees) is core/anfs's (anfs-7834: anfsd's
 dispatch needs it on every host); its docs are core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 ```bash
@@ -10,9 +10,7 @@ anfs src add git@github.com:anfs-io/dev-anfs anfs-dev
 ppm install anfs-dev/dev
 ```
 
-`anfs hooks` is an executable (`~/.local/bin/anfs-hooks`) that anfs runs for a command it does not
-declare itself (core's "commands from packages": `anfs help` lists it under "From packages"). `ppm container`, `ppm vm` and `ppm user`
-are still ppm commands, extensions in `~/.local/lib/ppm.d/dev/` (one directory link, core's "Linking"). Run any of them for its usage.
+`ppm container`, `ppm vm` and `ppm user` are ppm commands, extensions in `~/.local/lib/ppm.d/dev/` (one directory link, core's "Linking"). Run any of them for its usage.
 What follows is what each one is for and when to reach for it.
 
 ## Working on the toolkit
@@ -93,19 +91,7 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 
 ## Git Hooks
 
-`anfs hooks` points a repo's `core.hooksPath` at the hooks this package stows: `pre-commit` keeps every definition's manifest in place and every package's shell snippet in a band directory (`home/.config/<sh|zsh|bash>/<band>/<file>`, ADR anfs-001); in a repo with a `.layering-allow` at its root (core, runtime), refuses a commit that names stack or a harness anew (core's `tests/layering.sh` on the staged files; `git config anfs.layering warn` or `off` to lower it), and `pre-push` bumps the patch version of each definition a push changes.
-
-This is an install step rather than repo content because **git does not carry hooks through a
-clone** — a hook committed to a repository does nothing for whoever clones it. So the hook files
-ship in a package, get stowed once, and each repo is pointed at the stowed copy. Editing a hook
-then takes effect everywhere at once, and a higher-priority repo can override a single hook file
-through the same stow layering as any other file.
-
-The setting is always written per repo, never globally. A global `core.hooksPath` applies to every
-repository on the machine *and* suppresses each one's own `.git/hooks`, which would silently
-disable husky, lefthook or overcommit in unrelated projects.
-
-The version bump happens **at push time**: `pre-push` bumps each definition changed since what the remote has, unless its version was raised already, commits the bumps as one `versions: ...` commit and refuses the push with `bumped: push again`. Push again and it goes, bump included. A rebase or an amend needs nothing by hand, and `git push --no-verify` skips it. A repo released in lockstep (core: a `release.yml` at its root, anfs-lje1i) is bumped as one: a push raises `release.yml` to the next pre-release (`0.50.0` is followed by `0.51.0-dev.1`, then `0.51.0-dev.2`) and gives each definition it changed that version; one without `release.yml` (stack, yours) keeps the patch bumps. The details are in anfs-dev's AGENTS.md, "Git Hooks".
-
-Because hooks are wired per repo, `anfs hooks install` has to be re-run after `anfs src add` — this
-package's install hook cannot know about a repo you add later.
+They are core's now: the runner `~/.local/lib/anfs/git-hooks`, wired into a repo by `anfs hooks
+install <repo>` (core/anfs), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
+Upgrading from dev 0.4.0 takes its hooks (`~/.config/git/ppm-hooks`) away; run `anfs hooks
+install <repo>` for each repo that used them, which moves it to the runner.

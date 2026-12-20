@@ -6,8 +6,8 @@ about the tooling around it. It is a source of your own list, `user.yml` (`anfs 
 
 ## Layout
 
-- `packages/dev/` — `anfs hooks` and the git hooks,
-  `ppm container`, `ppm vm`, `ppm user` (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
+- `packages/dev/` — `ppm container`, `ppm vm`, `ppm user` (the git hooks and `anfs hooks` are core's
+  since dev 0.5.0: core AGENTS.md, "Git hooks") (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
   linked as one directory, `~/.local/lib/ppm.d/dev`: core's AGENTS.md, "Linking"). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
   `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org; and
@@ -25,86 +25,21 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 
 ## Git Hooks
 
-`anfs-dev/dev` ships two git hooks: `pre-commit` creates the manifest of a definition that has none and checks them all, and `pre-push` bumps the patch version of each definition a push changes. A definition is a directory with a manifest named for its kind:
+The git hooks are core's since anfs-s1gc3 (core AGENTS.md, "Git hooks"): a runner,
+`~/.local/lib/anfs/git-hooks`, that a repo points its own `core.hooksPath` at (`anfs hooks
+install <repo>`, core/anfs), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
+What this package's hooks did is there now:
 
-| Directory | Manifest |
-|-----------|----------|
-| `packages/<p>/` | `package.yml` |
-| `containers/<c>/` | `container.yml` |
-| `machines/<m>/` | `machine.yml` |
-| `images/<i>/` (and `machines/images/<i>/`, images' place before core/pmm 0.15.0) | `image.yml` |
-| `stacks/<s>/` | `stack.yml` |
+- the manifests (`ANFS_META_KINDS`, core's `lib/anfs/meta.sh`, was `META_KINDS` in
+  `lib/package-meta.sh`), the bands and the layering check: core/anfs's pre-commit piece;
+- the lockstep bump (a release's `X.Y.0-dev.N`): core/vrm's pre-push piece, `vrm bump`, in a repo
+  a release definition names as a part (core's `releases/anfs/release.yml`: events, runtime, core),
+  replacing the root `release.yml`;
+- patch bumps: core/anfs's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
+  stack and your own repo, if you want them bumped).
 
-It then refuses the commit if any definition's directory would be left without its manifest (one
-deleted on its own, or a definition that predates the hook), or with one that is not a YAML map
-(`package.yml`: with `categories`, if present, a list, and `description`, if present, one line of text; checked when `yq` is installed). A
-manifest without a `version:` gets `0.1.0`. Files in no definition (`containers/README.md`,
-`machines/profiles.yml`) are left alone. The table is `META_KINDS` in `lib/package-meta.sh`: a
-new kind is one line.
-
-**Layering** (core AGENTS.md, "Layering"; anfs-6g8un): a repo that declares the rule, with a
-`.layering-allow` at its root (core, runtime), gets core's `tests/layering.sh --cached` on the
-staged files at commit (the whole index when `.layering-allow` itself is staged), so a commit
-that names stack or a harness anew is refused with what was found and how to proceed: define the
-contract, or add `<path>:<term> <item-id>` to `.layering-allow`. The checker is the repo's own
-`tests/layering.sh` (core, a worktree of it), else the core source's; with none it says so and
-the commit goes. Settings, git config (per repo, global, or `git -c` for one commit):
-`anfs.layering` `refuse` (default) | `warn` | `off`, and `anfs.layeringCheck`, the checker's path.
-A commit's check takes about 0.3s (the whole of core's index: about 1.2s).
-
-**Lockstep repos** (anfs-lje1i): a repo with a `release.yml` at its root (core) is released as
-one, its version the release's (`0.50.0`), and after a release main carries the next minor's
-pre-release. `pre-push` there raises `release.yml` on every push that changes anything
-(`0.50.0` -> `0.51.0-dev.1` -> `0.51.0-dev.2`, `meta_next_dev`) and sets each definition the push
-changed to that same version, so a version names the push it came with and ppm orders it
-(core's `lib/anfs/version.sh`: semver, a pre-release below its release). `release.yml` raised in
-the range (a release, set by hand with every definition) is kept, and a definition that was
-missed takes its version. A repo without `release.yml` (stack, yours) keeps the patch bumps, and
-a `-dev` version there is left alone. The files live in the package at
-`packages/dev/home/.config/git/ppm-hooks/` and are stowed to `~/.config/git/ppm-hooks/`.
-
-`anfs hooks` (the package's `anfs-hooks`) wires them up, because **git does not carry hooks
-through a clone** — so this is an install step, not repo content:
-
-```
-anfs hooks status [--all] [repo...]
-anfs hooks install [--all] [repo...]
-anfs hooks uninstall [--all] [repo...]
-```
-
-With no repo names it acts on the active sources of the system list (`system.yml`) and the source
-the `dev` package was installed from (found from where the stowed hooks really live); `--all` adds
-the active ones of your `user.yml`. The lists are read through anfs (`lib/anfs/sources.sh`), never
-by hand; an inactive source (`active: false`) is wired only by name, and `uninstall --all` takes
-the hooks out of every one.
-The package's `post_install` runs `anfs hooks install`, and its `post_remove` runs
-`anfs hooks uninstall --all`. Re-run `anfs hooks install` after `anfs src add`, since `post_install`
-can't know about a repo added later. `anfs work new` (core/anfs's since anfs-7834) wires the hooks
-into a job's worktrees itself.
-
-How it is wired, and why:
-
-- Each repo gets **`core.hooksPath` set locally**, pointed at the stowed directory. Pointing at
-  the stowed path (not into the package) means editing a hook takes effect in every repo at once,
-  and a higher-priority layer can override a single hook file through stow.
-- **Never set `core.hooksPath` globally.** A global value applies to every repo on the machine
-  *and* suppresses each repo's own `.git/hooks`, which would silently disable husky/lefthook/
-  overcommit in unrelated projects. `init.templateDir` is no good either: it copies at
-  `git init`/`clone` only, isn't retroactive, and the copies go stale.
-- `core.hooksPath` replaces a repo's `.git/hooks` wholesale, so `anfs hooks install` warns when
-  the repo already has real hooks there, and leaves a `core.hooksPath` it didn't set alone.
-  `uninstall` only unsets the value it wrote.
-- A `core.hooksPath` pointing at a missing directory is harmless — git finds no hooks and commits
-  normally — so a leftover setting can never block a commit.
-
-The bump happens **at push time**, once per push. For each branch pushed, `pre-push` takes the range from the remote's ref to the pushed commit (a new branch: from where it meets the remote's `HEAD`, else `main`/`master`) and bumps the patch level of each definition with a file changed in it whose version is still the one the remote has. A definition new in the range, a version already raised in it (by hand, or by the last bump), and one that isn't `N.N.N` are left alone; a repo that tracks nothing of the remote gets no bumps, so a new definition goes out at `0.1.0`.
-The bumps are one commit on HEAD, `versions: <definition> <version>, ...` (a package by its name, the rest by their path), and the hook then **refuses the push** with `bumped: push again`; the same command pushes again with the bump in it. Refusing rather than pushing from inside the hook keeps git's own push the only one, so its output and exit status mean what they say.
-Only a push of HEAD is bumped: another branch that needs one is refused, to be pushed from where it is checked out. A manifest with changes of its own is refused too (commit or stash it). Other staged and unstaged work stays as it is: the commit takes only the manifests. `git push --no-verify` skips the hook.
-Because the range is what the remote has, a rebase, an amend or main pushed before a job's branch was rebased onto it needs nothing by hand: the next push compares against the remote as it is.
-
-`lib/package-meta.sh` next to the hooks is deliberately standalone — it uses `sed` rather than
-`yq` so a hook never depends on ppm's environment, and it stays out of `~/.local/lib/ppm.d/dev/`
-(what ppm sources) because its `meta_*` names would share a namespace with `packages.sh`'s.
+dev 0.5.0 ships no hooks. A repo still on the old `~/.config/git/ppm-hooks` is moved to the runner
+by `anfs hooks install <repo>` (and by `anfs work new` for a job's worktrees).
 
 ## The Round Trips and the Test Boxes
 

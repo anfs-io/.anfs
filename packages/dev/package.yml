@@ -1,6 +1,6 @@
-version: 0.4.0
+version: 0.5.0
 author: rjayroach
-description: For working on the toolkit itself, with test machines and hooks
+description: For working on the toolkit itself, with test machines
 depends:
   # builds anfsd (anfs-io/runtime's go/); stack/go
   - go
