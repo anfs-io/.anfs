@@ -8,6 +8,13 @@
 # meta_due). One new in the range, raised already (by hand, or by the last refused push), or not
 # N.N.N is left alone. A repo that tracks nothing of the remote yet gets no bumps.
 #
+# A lockstep repo (a release.yml at its root with the release's version: core, anfs-lje1i) is
+# bumped as one: a push that changes anything raises release.yml to the next pre-release
+# (0.50.0 -> 0.51.0-dev.1 -> 0.51.0-dev.2: lib/package-meta.sh, meta_next_dev) and gives every
+# resource due that same version, so a definition's version says which push it came with and
+# ppm orders them (lib/anfs/version.sh). release.yml raised in the range (a release, by hand)
+# is left as it is, and what is due takes its version. A repo without one: patch levels, as above.
+#
 # The bumps are one commit on HEAD, "versions: <resource> <version>, ...", and the push stops with
 # "bumped: push again": the same command then pushes the bump too, and nothing else changes. Only
 # a push of HEAD can be bumped; another branch that needs it is refused, to be pushed from where it
@@ -35,7 +42,7 @@ head=$(git rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null || true)
 refused="" bumped=false
 
 # The resource as the commit message names it: a package by its name, the rest by their path
-name_of() { echo "${1#packages/}"; }
+name_of() { if [[ "$1" == . ]]; then echo release; else echo "${1#packages/}"; fi; }
 
 while read -r lref lsha rref rsha; do
   [[ -n "$lsha" && ! "$lsha" =~ ^0+$ ]] || continue     # a delete
@@ -50,6 +57,13 @@ while read -r lref lsha rref rsha; do
   [[ -n "$base" ]] || continue
 
   due=$(meta_due "$base" "$lsha")
+  release=""
+  if meta_lockstep "$lsha"; then
+    release=$(meta_release_next "$base" "$lsha")
+    # release.yml raised already and nothing due: the push goes as it is
+    [[ "$release" == *" raise" || -n "$due" ]] || release=""
+    [[ -z "$release" || -n "$due" ]] || due="."
+  fi
   [[ -n "$due" ]] || continue
   if $bumped && [[ "$lsha" == "$head" ]]; then continue; fi   # the same commit, to another ref
   if [[ "$lsha" != "$head" ]]; then
@@ -62,16 +76,26 @@ while read -r lref lsha rref rsha; do
     exit 1
   }
   files=() names=()
-  while read -r dir manifest; do files+=("$dir/$manifest"); done <<< "$due"
+  while read -r dir manifest; do [[ "$dir" == . ]] || files+=("$dir/$manifest"); done <<< "$due"
+  [[ "${release##* }" != raise ]] || files=("$META_RELEASE" ${files[@]+"${files[@]}"})
   if ! git -C "$root" diff --quiet HEAD -- "${files[@]}"; then
     echo "meta: these manifests have changes of their own; commit or stash them, then push again:" >&2
     git -C "$root" diff --name-only HEAD -- "${files[@]}" | sed 's/^/  /' >&2
     exit 1
   fi
   for f in "${files[@]}"; do
-    new_version=$(meta_bump_patch "$root/$f")
-    names+=("$(name_of "${f%/*}") $new_version")
-    echo "meta: ${f%/*} — bumped to $new_version" >&2
+    if [[ -n "$release" ]]; then
+      new_version=$(meta_set_version "$root/$f" "${release% *}")
+    else
+      new_version=$(meta_bump_patch "$root/$f")
+    fi
+    if [[ "$f" == "$META_RELEASE" ]]; then
+      names+=("release $new_version")
+      echo "meta: release — bumped to $new_version" >&2
+    else
+      names+=("$(name_of "${f%/*}") $new_version")
+      echo "meta: ${f%/*} — bumped to $new_version" >&2
+    fi
   done
   msg="versions: $(IFS=,; echo "${names[*]}" | sed 's/,/, /g')"
   git -C "$root" commit --no-verify -q -m "$msg" -- "${files[@]}"

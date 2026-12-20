@@ -105,7 +105,7 @@ The setting is always written per repo, never globally. A global `core.hooksPath
 repository on the machine *and* suppresses each one's own `.git/hooks`, which would silently
 disable husky, lefthook or overcommit in unrelated projects.
 
-The version bump happens **at push time**: `pre-push` bumps each definition changed since what the remote has, unless its version was raised already, commits the bumps as one `versions: ...` commit and refuses the push with `bumped: push again`. Push again and it goes, bump included. A rebase or an amend needs nothing by hand, and `git push --no-verify` skips it. The details are in anfs-dev's AGENTS.md, "Git Hooks".
+The version bump happens **at push time**: `pre-push` bumps each definition changed since what the remote has, unless its version was raised already, commits the bumps as one `versions: ...` commit and refuses the push with `bumped: push again`. Push again and it goes, bump included. A rebase or an amend needs nothing by hand, and `git push --no-verify` skips it. A repo released in lockstep (core: a `release.yml` at its root, anfs-lje1i) is bumped as one: a push raises `release.yml` to the next pre-release (`0.50.0` is followed by `0.51.0-dev.1`, then `0.51.0-dev.2`) and gives each definition it changed that version; one without `release.yml` (stack, yours) keeps the patch bumps. The details are in anfs-dev's AGENTS.md, "Git Hooks".
 
 Because hooks are wired per repo, `anfs hooks install` has to be re-run after `anfs src add` — this
 package's install hook cannot know about a repo you add later.

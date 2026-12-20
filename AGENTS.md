@@ -40,7 +40,17 @@ deleted on its own, or a definition that predates the hook), or with one that is
 (`package.yml`: with `categories`, if present, a list, and `description`, if present, one line of text; checked when `yq` is installed). A
 manifest without a `version:` gets `0.1.0`. Files in no definition (`containers/README.md`,
 `machines/profiles.yml`) are left alone. The table is `META_KINDS` in `lib/package-meta.sh`: a
-new kind is one line. The files live in the package at
+new kind is one line.
+
+**Lockstep repos** (anfs-lje1i): a repo with a `release.yml` at its root (core) is released as
+one, its version the release's (`0.50.0`), and after a release main carries the next minor's
+pre-release. `pre-push` there raises `release.yml` on every push that changes anything
+(`0.50.0` -> `0.51.0-dev.1` -> `0.51.0-dev.2`, `meta_next_dev`) and sets each definition the push
+changed to that same version, so a version names the push it came with and ppm orders it
+(core's `lib/anfs/version.sh`: semver, a pre-release below its release). `release.yml` raised in
+the range (a release, set by hand with every definition) is kept, and a definition that was
+missed takes its version. A repo without `release.yml` (stack, yours) keeps the patch bumps, and
+a `-dev` version there is left alone. The files live in the package at
 `packages/dev/home/.config/git/ppm-hooks/` and are stowed to `~/.config/git/ppm-hooks/`.
 
 `anfs hooks` (the package's `anfs-hooks`) wires them up, because **git does not carry hooks

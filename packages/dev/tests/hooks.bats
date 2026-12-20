@@ -280,6 +280,84 @@ in_remote() { git -C "$T/bare/r.git" show "main:$1" | sed -n 's/^version: *//p';
   [ "$(in_remote stacks/y/stack.yml)" = 0.1.2 ]
 }
 
+# A lockstep repo (core): release.yml at its root, every resource at the release's version
+lockstep() {
+  hookrepo
+  local f
+  for f in packages/p/package.yml containers/x/container.yml stacks/y/stack.yml images/z/image.yml; do
+    sed -i.bak 's/^version: .*/version: 0.50.0/' "$R/$f" && rm "$R/$f.bak"
+  done
+  printf '# the release\nversion: 0.50.0\n' > "$R/release.yml"
+  git -C "$R" add -A; git -C "$R" commit -q -m "release 0.50.0"
+}
+
+@test "pre-push, lockstep: the release goes as it is; the next push is X.(Y+1).0-dev.1, then dev.2" {
+  lockstep
+  run git -C "$R" push -q origin main     # the release commit: release.yml is new, versions raised
+  [ "$status" -eq 0 ]
+  [ "$(in_remote release.yml)" = 0.50.0 ]
+  echo a >> "$R/containers/x/compose.yml"
+  git -C "$R" add -A; git -C "$R" commit -q -m one
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"release — bumped to 0.51.0-dev.1"* ]]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: release 0.51.0-dev.1, containers/x 0.51.0-dev.1" ]
+  [ "$(in_head packages/p/package.yml)" = 0.50.0 ]       # unchanged: still the release's
+  git -C "$R" push -q origin main
+  [ "$(in_remote containers/x/container.yml)" = 0.51.0-dev.1 ]
+  # the next push: release.yml and what changed take dev.2, a dev.1 one too
+  echo b >> "$R/containers/x/compose.yml"; echo p > "$R/packages/p/README.md"
+  git -C "$R" add -A; git -C "$R" commit -q -m two
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: release 0.51.0-dev.2, containers/x 0.51.0-dev.2, p 0.51.0-dev.2" ]
+  git -C "$R" push -q origin main
+  [ "$(in_remote release.yml)" = 0.51.0-dev.2 ]
+  [ "$(in_remote packages/p/package.yml)" = 0.51.0-dev.2 ]
+  [ "$(in_remote stacks/y/stack.yml)" = 0.50.0 ]
+}
+
+@test "pre-push, lockstep: a change in no resource raises release.yml alone" {
+  lockstep
+  git -C "$R" push -q origin main
+  echo more >> "$R/containers/README.md"
+  git -C "$R" add -A; git -C "$R" commit -q -m docs
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: release 0.51.0-dev.1" ]
+  [ "$(git -C "$R" show --name-only --format= HEAD)" = release.yml ]
+}
+
+@test "pre-push, lockstep: release.yml raised by hand (a release) is kept; what is due takes its version" {
+  lockstep
+  git -C "$R" push -q origin main
+  echo a >> "$R/stacks/y/README.md"; git -C "$R" add -A; git -C "$R" commit -q -m y
+  git -C "$R" push -q origin main 2>/dev/null || true; git -C "$R" push -q origin main
+  [ "$(in_remote release.yml)" = 0.51.0-dev.1 ]
+  # the release manager sets 0.51.0 on release.yml and one resource, forgets another changed one
+  sed -i.bak 's/^version: .*/version: 0.51.0/' "$R/release.yml" "$R/stacks/y/stack.yml"; rm "$R"/*.bak "$R"/stacks/y/*.bak
+  echo c >> "$R/containers/x/compose.yml"
+  git -C "$R" add -A; git -C "$R" commit -q -m "release 0.51.0"
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: containers/x 0.51.0" ]
+  run git -C "$R" push -q origin main
+  [ "$status" -eq 0 ]
+  [ "$(in_remote release.yml)" = 0.51.0 ]
+}
+
+@test "pre-push: a repo without release.yml (stack) keeps patch bumps; a -dev version there is left alone" {
+  hookrepo
+  echo 'version: 0.51.0-dev.1' > "$R/packages/p/package.yml"
+  git -C "$R" add -A; git -C "$R" commit -q -m dev; git -C "$R" push -q origin main
+  echo a >> "$R/containers/x/compose.yml"; echo p > "$R/packages/p/README.md"
+  git -C "$R" add -A; git -C "$R" commit -q -m one
+  run git -C "$R" push -q origin main
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$R" log -1 --format=%s)" = "versions: containers/x 0.1.1" ]
+  [ ! -e "$R/release.yml" ]
+}
+
 @test "pre-commit: a manifest deleted on its own fails the commit" {
   hookrepo
   git -C "$R" rm -q containers/x/container.yml

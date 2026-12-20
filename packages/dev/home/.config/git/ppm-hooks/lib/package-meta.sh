@@ -131,18 +131,70 @@ meta_version_at() {
   printf '%s\n' "$yml" | sed -n 's/^version: *//p' | head -n 1
 }
 
+# A repo released in lockstep (anfs-lje1i: core) says so with a release.yml at its root, its
+# version the release's: every resource in it carries that version, and after a release main
+# carries the next minor's pre-release, X.Y.0-dev.N, N raised by each push. A repo without one
+# (stack, a person's own) bumps each resource's patch level, as always.
+META_RELEASE=release.yml
+
+# True when <ref>'s tree has a release.yml with a version: the repo is released in lockstep
+# Usage: meta_lockstep <ref>
+meta_lockstep() {
+  [[ -n "$(meta_version_at "$1" "$META_RELEASE")" ]]
+}
+
+# The version after <version> on a lockstep repo's main: a release X.Y.Z is followed by
+# X.(Y+1).0-dev.1, a pre-release X.Y.Z-dev.N by X.Y.Z-dev.(N+1). Nothing for any other form.
+# Usage: meta_next_dev <version>
+meta_next_dev() {
+  local v="$1" major minor
+  if [[ "$v" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-dev\.([0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]}-dev.$((10#${BASH_REMATCH[2]} + 1))"
+  elif [[ "$v" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+    major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}"
+    echo "${major}.$((10#$minor + 1)).0-dev.1"
+  fi
+}
+
 # The resources a push from <base> to <tip> has to bump, one "<dir> <manifest>" per line: those
-# with a file changed in the range whose version at <tip> is the one at <base> (N.N.N). One new
-# in the range, deleted in it, without a version, or raised already (by hand, or by an earlier
-# bump) is left alone.
+# with a file changed in the range whose version at <tip> is the one at <base> (N.N.N; on a
+# lockstep repo N.N.N-dev.N too). One new in the range, deleted in it, without a version, or
+# raised already (by hand, or by an earlier bump) is left alone.
 # Usage: meta_due <base> <tip>
 meta_due() {
-  local base="$1" tip="$2" dir manifest was now
+  local base="$1" tip="$2" dir manifest was now form='^[0-9]+\.[0-9]+\.[0-9]+$'
+  ! meta_lockstep "$tip" || form='^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$'
   git diff --no-renames --name-only "$base" "$tip" | meta_resources | while read -r dir manifest; do
     now=$(meta_version_at "$tip" "$dir/$manifest")
-    [[ "$now" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+    [[ "$now" =~ $form ]] || continue
     was=$(meta_version_at "$base" "$dir/$manifest")
     [[ "$was" == "$now" ]] || continue
     echo "$dir $manifest"
   done
+}
+
+# On a lockstep repo, the version a push from <base> to <tip> gives what it bumps, and whether
+# release.yml itself is raised: "<version> raise" when the range changes anything and release.yml's
+# version is still <base>'s (the next one, meta_next_dev); "<version> keep" when release.yml was
+# raised in the range (by hand, or new: the release manager's; what is due takes that version);
+# nothing when the range changes nothing.
+# Usage: meta_release_next <base> <tip>
+meta_release_next() {
+  local base="$1" tip="$2" was now
+  [[ -n "$(git diff --no-renames --name-only "$base" "$tip")" ]] || return 0
+  now=$(meta_version_at "$tip" "$META_RELEASE")
+  was=$(meta_version_at "$base" "$META_RELEASE")
+  if [[ "$was" == "$now" ]]; then
+    now=$(meta_next_dev "$now")
+    [[ -z "$now" ]] || echo "$now raise"
+  else
+    echo "$now keep"
+  fi
+}
+
+# Set a manifest's version to <version> (a lockstep bump) and echo it
+# Usage: meta_set_version <manifest_file> <version>
+meta_set_version() {
+  meta_write "$1" version "$2"
+  echo "$2"
 }
