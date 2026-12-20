@@ -7,6 +7,7 @@ repositories:
   - url: git@github.com:anfs-io/events
 stores:
   docs: docs
+  also: [core, stack, anfs-dev, anfs-admin/website, anfs-admin/infra]   # beyond the tree, the repos whose commits count for its items (dsm)
 links: [{src: ~/.local/share/anfs/sources}]
 skills:
   - repo: mattpocock/skills
