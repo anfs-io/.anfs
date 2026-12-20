@@ -474,3 +474,105 @@ lockstep() {
   run git -C "$R" commit -q -m fish
   [ "$status" -eq 0 ]
 }
+
+# --- layering: a repo with a .layering-allow at its root gets core's tests/layering.sh ----------
+# The checker is this core's, linked where the hook looks for it (the core source), with a stack
+# source of one package (zzwidget) beside it: its names and the fixed lists (opencode, claude).
+
+layeringrepo() {
+  hookrepo
+  unset ANFS_SOURCES_HOME LAYERING_STACK
+  [ -f "$CORE/tests/layering.sh" ] || skip "no tests/layering.sh in $CORE"
+  mkdir -p "$SOURCES/core/tests" "$SOURCES/stack/packages/zzwidget" "$R/lib"
+  ln -s "$CORE/tests/layering.sh" "$SOURCES/core/tests/layering.sh"
+  printf '# debts\nlib/old.sh:opencode anfs-0000\n' > "$R/.layering-allow"
+  echo 'opencode run' > "$R/lib/old.sh"
+  git -C "$R" add -A
+  git -C "$R" commit -q -m layering
+}
+
+@test "pre-commit, layering: a repo without .layering-allow is not checked" {
+  hookrepo
+  mkdir -p "$R/lib"
+  echo 'opencode run' > "$R/lib/x.sh"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m harness
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"layering"* ]]
+}
+
+@test "pre-commit, layering: a new name in a staged file is refused, saying what and how to proceed" {
+  layeringrepo
+  printf 'claude -p hi\nzzwidget up\n' > "$R/lib/x.sh"
+  echo 'opencode again' >> "$R/lib/old.sh"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m harness
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"lib/x.sh:1 names claude"* && "$output" == *"lib/x.sh:2 names zzwidget"* ]]
+  [[ "$output" != *"old.sh"* ]]
+  [[ "$output" == *"Define a contract in core"* && "$output" == *"<path>:<term> <item-id>"* ]]
+  [[ "$output" == *"commit refused"* ]]
+  [ "$(git -C "$R" log -1 --format=%s)" = layering ]
+}
+
+@test "pre-commit, layering: an allow line with it commits; only staged files' entries can be stale" {
+  layeringrepo
+  echo 'lib/gone.sh:pi anfs-0000' >> "$R/.layering-allow"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m stale
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no longer match"*"lib/gone.sh:pi"* ]]  # .layering-allow staged: all of it
+  echo 'echo fine' > "$R/lib/y.sh"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m clean
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  echo 'claude -p hi' > "$R/lib/x.sh"
+  echo 'lib/x.sh:claude anfs-0000' >> "$R/.layering-allow"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m allowed
+  [ "$status" -eq 0 ]
+}
+
+@test "pre-commit, layering: anfs.layering warn commits with the finding, off skips; unknown refuses" {
+  layeringrepo
+  echo 'claude -p hi' > "$R/lib/x.sh"
+  git -C "$R" add -A
+  run git -C "$R" -c anfs.layering=warn commit -q -m warned
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"lib/x.sh:1 names claude"* && "$output" == *"committing anyway"* ]]
+  echo 'opencode run' > "$R/lib/z.sh"
+  git -C "$R" add -A
+  git -C "$R" config anfs.layering off
+  run git -C "$R" commit -q -m off
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  echo 'codex run' > "$R/lib/w.sh"
+  git -C "$R" add -A
+  git -C "$R" config anfs.layering maybe
+  run git -C "$R" commit -q -m unknown
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not refuse, warn or off"* && "$output" == *"names codex"* ]]
+}
+
+@test "pre-commit, layering: the repo's own tests/layering.sh (core) first; anfs.layeringCheck; none: a note" {
+  layeringrepo
+  mkdir -p "$R/tests" "$T/bin"
+  printf '#!/usr/bin/env bash\necho "own checker" >&2; exit 1\n' > "$R/tests/layering.sh"
+  echo 'echo fine' > "$R/lib/y.sh"
+  git -C "$R" add lib/y.sh
+  run git -C "$R" commit -q -m own
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"own checker"* ]]
+  rm -r "$R/tests"
+  printf '#!/usr/bin/env bash\necho "set checker $*" >&2\n' > "$T/bin/check"
+  run git -C "$R" -c anfs.layeringCheck="$T/bin/check" commit -q -m set
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"set checker --cached $R -- :(literal)lib/y.sh"* ]]
+  rm "$SOURCES/core/tests/layering.sh"
+  echo 'claude -p hi' > "$R/lib/x.sh"
+  git -C "$R" add -A
+  run git -C "$R" commit -q -m absent
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"layering: core's checker"*"not found: not checked"* ]]
+}

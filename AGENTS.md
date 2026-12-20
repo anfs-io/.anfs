@@ -42,6 +42,16 @@ manifest without a `version:` gets `0.1.0`. Files in no definition (`containers/
 `machines/profiles.yml`) are left alone. The table is `META_KINDS` in `lib/package-meta.sh`: a
 new kind is one line.
 
+**Layering** (core AGENTS.md, "Layering"; anfs-6g8un): a repo that declares the rule, with a
+`.layering-allow` at its root (core, runtime), gets core's `tests/layering.sh --cached` on the
+staged files at commit (the whole index when `.layering-allow` itself is staged), so a commit
+that names stack or a harness anew is refused with what was found and how to proceed: define the
+contract, or add `<path>:<term> <item-id>` to `.layering-allow`. The checker is the repo's own
+`tests/layering.sh` (core, a worktree of it), else the core source's; with none it says so and
+the commit goes. Settings, git config (per repo, global, or `git -c` for one commit):
+`anfs.layering` `refuse` (default) | `warn` | `off`, and `anfs.layeringCheck`, the checker's path.
+A commit's check takes about 0.3s (the whole of core's index: about 1.2s).
+
 **Lockstep repos** (anfs-lje1i): a repo with a `release.yml` at its root (core) is released as
 one, its version the release's (`0.50.0`), and after a release main carries the next minor's
 pre-release. `pre-push` there raises `release.yml` on every push that changes anything
