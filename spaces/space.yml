@@ -5,6 +5,8 @@ repositories:
   - url: git@github.com:anfs-io/docs
   - url: git@github.com:anfs-io/runtime
   - url: git@github.com:anfs-io/events
+  - url: git@github.com:anfs-io/sdk
+  - url: git@github.com:anfs-io/homebrew-tap
 stores:
   docs: docs
   also: [core, stack, anfs-dev, anfs-admin/website, anfs-admin/infra]   # beyond the tree, the repos whose commits count for its items (dsm)
