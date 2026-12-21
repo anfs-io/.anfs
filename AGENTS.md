@@ -1,4 +1,3 @@
-# anfs-dev — working on the anfs toolkit
 
 The anfs-dev source (`anfs-io/dev-anfs`): what a person or an agent needs to work on anfs itself,
 and nothing a user of anfs needs. Core's AGENTS.md is the reference for the toolkit; this file is
@@ -33,7 +32,7 @@ What this package's hooks did is there now:
 - the manifests (`ANFS_META_KINDS`, core's `lib/anfs/meta.sh`, was `META_KINDS` in
   `lib/package-meta.sh`), the bands and the layering check: core/anfs's pre-commit piece;
 - the lockstep bump (a release's `X.Y.0-dev.N`): core/vrm's pre-push piece, `vrm bump`, in a repo
-  a release definition names as a part (core's `releases/anfs/release.yml`: events, runtime, core),
+  a release resource names as a part (core's `releases/anfs/release.yml`: events, runtime, core),
   replacing the root `release.yml`;
 - patch bumps: core/anfs's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
   stack and your own repo, if you want them bumped).

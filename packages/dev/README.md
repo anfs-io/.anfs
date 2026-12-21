@@ -48,7 +48,7 @@ but it shares your machine, so it proves nothing about a bare one.
 sudo with a password, and `other`, who has none) and every source repo mounted read-only at
 `/src/<alias>` (pcm's `anfs-sources` mount set), so the box tests your **working tree** — edits
 show up without committing. The boxes run privileged so podman works inside them, and that is
-declared in their definitions with the reason. Snapshots make the expensive part reusable:
+declared in their resources with the reason. Snapshots make the expensive part reusable:
 install Homebrew once, `ppm container snapshot debian brew`, and every later
 `ppm container reset debian brew` starts from there in seconds. `ppm container` itself only adds
 what is about anfs (`install.sh --sources /src`, its own option for local checkouts); the rest is

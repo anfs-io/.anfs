@@ -2,7 +2,7 @@
 # anfs-dev/dev — adds `ppm container`: disposable Linux boxes for testing anfs installs
 # Linked to ~/.local/lib/ppm.d/dev/ and sourced by ppm: the `ppm container` commands are declared below
 #
-# The boxes are pcm services, the containers/anfs-test-<distro> definitions (anfs-dev's, by bare name): pcm runs
+# The boxes are pcm services, the containers/anfs-test-<distro> resources (anfs-dev's, by bare name): pcm runs
 # them (privileged, declared, so podman works inside), mounts every anfs source read-only at
 # /src/<alias> (the anfs-sources mount set), and keeps snapshots of them. This command only adds
 # what is about testing anfs: running install.sh from the working tree with its own option,
@@ -57,7 +57,7 @@ _container_snapshots() {
 cmd_container_reset()    { _container_pcm; _container_distro "$1" && pcm reset $(_container_yes) "anfs-test-$1" ${2:+"$2"}; }
 cmd_container_remove()   { _container_pcm; _container_distro "$1" && pcm remove $(_container_yes) "anfs-test-$1"; }
 
-# What cli.sh asks for on a tab press: the boxes, from the definitions' names
+# What cli.sh asks for on a tab press: the boxes, from the resources' names
 complete_distro() {
   local d
   for d in "$ANFS_SOURCES_HOME"/*/containers/anfs-test-*/; do

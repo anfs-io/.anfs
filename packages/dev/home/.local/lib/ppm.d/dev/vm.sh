@@ -69,7 +69,7 @@ cmd_vm_ip() {
   echo "$ip"
 }
 
-# What cli.sh asks for on a tab press: the boxes, from the definitions' names
+# What cli.sh asks for on a tab press: the boxes, from the resources' names
 complete_target() {
   local d
   for d in "$ANFS_SOURCES_HOME"/*/machines/anfs-test-*/; do
