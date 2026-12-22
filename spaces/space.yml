@@ -48,6 +48,19 @@ skills:
     skills:
       - sharp-edges
 
+# The MCP servers this space's agent sessions get (anfs-mszto, anfs-rlvxb option 3: an error or an
+# alert on the bus, then the trace and the issue read through these), handed by wsm install to each
+# harness's adapter (Claude Code's: the space's .mcp.json). Both read only, their tokens from the
+# local services through pcm, never in a file: grafana is Grafana's (mcp-grafana --disable-write,
+# a Viewer's token: traces, logs, metrics, alert rules), glitchtip is GlitchTip's own (a read-only
+# API token in the header its helper prints). A dispatched run gets neither.
+mcp:
+  - name: grafana
+    command: [bash, -c, 'exec "$(pcm path telemetry)/mcp-grafana"']
+  - name: glitchtip
+    url: http://localhost:8000/mcp
+    headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
+
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report created in this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
 # greps BACKLOG.md. `anfs agent match --type report.created --space anfs --subject r-1 --data
