@@ -1,10 +1,11 @@
 id: tkj76y3nfx
 # docs is the space's docs store (chorus's items and documents, anfs-49apq: stores: below);
 # runtime is in its tree, guarded; events is read by its reports, never guarded (guard.except).
-# anfs/core, anfs/stack and anfs (this source, anfs-io/.anfs, the organisation's default source)
-# are anfs sources (anfs-mtsyn, anfs-t0r8s): their clones stay at ~/.local/share/anfs/sources/anfs/
-# (core, stack, and anfs for this one), where the installed tools run from, and wsm install links
-# them into the space; in its tree like the rest (dsm counts them, the guard covers them)
+# anfs/kernel, anfs/extensions and anfs/anfs (this repo, anfs-io/.anfs, the organisation's default
+# source, given as anfs) are anfs sources: their clones stay at ~/.local/share/anfs/sources/anfs/
+# (kernel, extensions, anfs), where the installed tools run from, and wsm install links them into
+# the space at their labels (kernel, extensions, anfs); in its tree like the rest (dsm counts them,
+# the guard covers them)
 repositories:
   - url: git@github.com:anfs-io/docs
   - url: git@github.com:anfs-io/runtime
@@ -13,8 +14,8 @@ repositories:
   - url: git@github.com:anfs-io/homebrew-tap
   - url: git@github.com:anfs-io/infra
   - url: git@github.com:anfs-io/website
-  - {source: anfs/core}
-  - {source: anfs/stack}
+  - {source: anfs/kernel}
+  - {source: anfs/extensions}
   - {source: anfs, path: anfs}
 stores:
   docs: docs
@@ -41,7 +42,7 @@ skills:
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
 # greps BACKLOG.md. `anfs agents match --type report.filed --space anfs --subject r-1 --data
-# to=file --data source=anfs/core --data package=anfs/pcm` shows what a report would start, starting nothing.
+# to=file --data source=anfs/kernel --data package=anfs/pcm` shows what a report would start, starting nothing.
 #
 # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
 # step of land: is an approval in `anfs inbox`: merge (a fast-forward of the job's branch into the
@@ -73,30 +74,31 @@ agents:
 # dispatch: stays (not rules:, wake:) while this machine's anfsd is older than v0.9.0, which
 # alone reads rules: (anfs-jk4ju); wsm validate warns of it until then
 # A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
-# data (source: anfs/core, anfs/stack), which tells core's reports from stack's
+# data (source: anfs/kernel, anfs/extensions), which tells the kernel's reports from the extensions'
 dispatch:
-  - {name: fix-core-report, on: {type: report.filed, data: {to: file, source: anfs/core}},
-     as: maintainer, job: {name: "fix-{{subject}}", repos: [core]},
+  - {name: fix-core-report, on: {type: report.filed, data: {to: file, source: anfs/kernel}},
+     as: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
      land: [merge, install],
      # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
      # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
-     verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
-  - {name: fix-stack-report, on: {type: report.filed, data: {to: file, source: anfs/stack}},
-     as: maintainer, job: {name: "fix-{{subject}}", repos: [stack]},
+     verify: [anfs, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
+  - {name: fix-stack-report, on: {type: report.filed, data: {to: file, source: anfs/extensions}},
+     as: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
      land: [merge, install],
      # the reported package's suite (stack has one per package); the package is an argument, never shell text
-     verify: [anfs, work, run, "{{job}}", stack, --, sh, -c,
+     verify: [anfs, work, run, "{{job}}", extensions, --, sh, -c,
               'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
               sh, "{{data.package}}"]}
 
 # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time core's main
-# moves (a merge anfsd landed, or anfs src update pulled commits: source.updated), anfsd runs core's
+# moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs core's
 # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
 # takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
 # CPU and latency budgets out (load-sensitive in the background). A failure files a report against
 # the first failing file's package, which fix-core-report picks up; the same tests failing again on
-# a later commit add a note to it. stack has no full-suite runner yet: not here.
+# a later commit add a note to it. stack has no full-suite runner yet: not here. The key is the
+# source as anfsd names it: still core, until anfsd reads source.updated's anfs/kernel.
 post_merge:
   core: [packages/anfs/tests/all, --slow, --rerun, --no-timing]

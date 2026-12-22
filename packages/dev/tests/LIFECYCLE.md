@@ -7,9 +7,9 @@ with its time, a TOTAL per loop, then the snags, one line each, ready to file.
 
 | Loop | What it does | Proves |
 | --- | --- | --- |
-| `onboard` | `curl … install.sh \| bash -s -- --repo <lcuser>` on a bare guest, then `anfs install -y lc-base` | a new host resolves: no package gone or outdated, the lists linked to core and lcuser, the stack installed, its skill linked, the agent runs, no dangling link |
+| `onboard` | `curl … install.sh \| bash -s -- --repo <lcuser>` on a bare guest, then `anfs install -y lc-base` | a new host resolves: no package gone or outdated, lcuser in organizations.yml and its organization.yml linked, the stack installed, its skill linked, the agent runs, no dangling link |
 | `reinstall` | onboard, `anfs implode -y`, then onboard again | what implode left (files and links in `~`, system paths, user and system units, running processes, apt packages, `brew leaves`, casks), `~/.ssh` untouched, and the second onboard's result the same as the first's |
-| `upgrade` | core and stack at 2026-11-29 (`00c99a7`, `c5669d7`: bp1's anfs 0.2.19, ppm 0.2.10), lcuser in its old shape (`user.list`, `anfs.conf`, `stack/op`); then bp1's path: `git pull` each source, `install.sh --skip-deps --no-shell --repo`, the same again (a rerun), `ppm upgrade`, the stack again | the upgrade reaches main's versions with the lists in YAML, no gone package, no pre-psm skill directory |
+| `upgrade` | core and stack at 2026-11-29 (`00c99a7`, `c5669d7`: bp1's anfs 0.2.19, ppm 0.2.10), lcuser in its old shape (`user.list`, `anfs.conf`, `stack/op`); then bp1's path: `git pull` each source, `anfs organization migrate`, `install.sh --skip-deps --no-shell --repo`, the same again (a rerun), `ppm upgrade`, the stack again | the upgrade reaches main's versions on the organisations (organizations.yml, sources/anfs/kernel), no gone package, no pre-psm skill directory |
 | `remote` | onboard and implode over `ssh` (BatchMode, no tty, stdin `/dev/null`) as `agent`, a user with no sudo at all | every sudo need ends the run with exit 77 and says what it needs, never a prompt or a hang; a person (root, through pmm) does what it names and the run goes on (one round each); the session survives implode, and whether implode took the agent (claude) with it (info: it does, stack/claude goes with the rest) |
 
 The user source, `lcuser`, is `fixtures/lifecycle/` (its README): built on the host into a git
@@ -39,7 +39,7 @@ while reinstall reuses onboard's).
 
 ```bash
 # once: anfs at the commit that has lifecycle (a pull: through sapphire-main)
-anfs src update anfs
+anfs source update anfs
 # once: the base image, a download of Debian's cloud image and a boot (~5 min)
 pmm image build debian-13
 pmm image ls debian-13                     # built, arm64

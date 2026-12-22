@@ -1,9 +1,9 @@
 # The source trees a round trip tests (sourced by roundtrip and roundtrip-macos).
 #
 # roundtrip_sources prints <subdir><TAB><dir>, one per source: every checkout in $ROUNDTRIP_SRC_ROOT
-# that holds a source's directories, then, of the toolkit's three (anfs/core, anfs/stack and anfs,
-# anfs-t0r8s), the installed source where the root has none. <subdir> is the source's directory
-# under the sources dir (sources.sh's gitsrc_subdir: anfs/core, anfs/stack, anfs/anfs for org
+# that holds a source's directories, then, of the toolkit's three (anfs/kernel, anfs/extensions and
+# anfs/anfs), the installed source where the root has none. <subdir> is the source's directory
+# under the sources dir (sources.sh's gitsrc_subdir: anfs/kernel, anfs/extensions, anfs/anfs for org
 # anfs's default source, <org>/anfs for any other checkout, an organisation's default source): the
 # box mounts it at /src/<subdir>, the layout pcm's anfs-sources mount set and install.sh --sources
 # read. The root is a job's directory under `anfs work run`; by default the directory holding the
@@ -11,10 +11,11 @@
 # docs/ holds no tool's directory, so it is not a source. Nothing here is written: the callers
 # copy what is listed.
 
-# The subdir of a root checkout named <name>, into REPLY
+# The subdir of a root checkout named <name> (a job's worktree: anfs work names anfs/kernel's
+# kernel, anfs/anfs's anfs), into REPLY
 roundtrip_subdir() {
   case "$1" in
-    core|stack|anfs) REPLY="anfs/$1" ;;
+    kernel|extensions|anfs) REPLY="anfs/$1" ;;
     *) REPLY="$1/anfs" ;;
   esac
 }
@@ -34,7 +35,7 @@ roundtrip_sources() {
       fi
     done
   done
-  for name in core stack anfs; do
+  for name in kernel extensions anfs; do
     [[ ! -e "$root/$name/.git" && -d "$installed/anfs/$name" ]] || continue
     printf '%s\t%s\n' "anfs/$name" "$(cd -P "$installed/anfs/$name" && pwd)"
   done

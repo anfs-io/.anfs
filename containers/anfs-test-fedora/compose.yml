@@ -1,6 +1,6 @@
 # anfs-test-fedora — a fresh fedora box for testing anfs installs: two users (owner, with sudo and the
 # password 'owner'; other, without), every anfs source mounted read-only at /src/<subdir>
-# (/src/anfs/core, /src/<org>/anfs).
+# (/src/anfs/kernel, /src/<org>/anfs).
 #
 # pcm service: `pcm up anfs-test-fedora`, then `ppm container install fedora` (anfs/dev) or
 # `pcm shell anfs-test-fedora -u owner`. `pcm snapshot create` / `pcm reset` keep a box at a

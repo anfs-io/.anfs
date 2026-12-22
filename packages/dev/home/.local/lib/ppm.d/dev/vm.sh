@@ -4,7 +4,7 @@
 #
 # The sibling of `ppm container`, with the same subcommands and the same contract: two test users
 # (owner, an admin with the password 'owner'; other, no admin), and the host's sources mounted
-# read-only at /src/<org>/... (the sources dir's layout: /src/anfs/core), so a box tests the working tree. What a VM adds over a container is
+# read-only at /src/<org>/... (the sources dir's layout: /src/anfs/kernel), so a box tests the working tree. What a VM adds over a container is
 # everything a container cannot reach: login shells (rc files and chsh are real), launchd, and
 # macOS itself, where the most fragile paths live (the Xcode CLT, the Homebrew prefix, casks).
 #
@@ -125,7 +125,7 @@ _vm_install() {
 
   if $pushed; then
     pmm shell "$box" -u "$user" -- bash -s <<GUEST
-if [[ -L ~/.local/share/anfs/sources/anfs/core ]]; then
+if [[ -L ~/.local/share/anfs/sources/anfs/kernel ]]; then
   echo "the anfs sources are linked to /src; ppm vm reset $target first"
   exit 1
 fi
@@ -136,14 +136,14 @@ GUEST
   fi
 
   # install.sh's own option links core and the lists' sources from the mounts (never pulled); the
-  # other mounted sources are `anfs src add /src/<org>/anfs <org>` away. A clone from --pushed would stay.
+  # other mounted organisations are a link at sources/<org>/anfs and `anfs organization add <org>` away. A clone from --pushed would stay.
   pmm shell "$box" -u "$user" -- bash -s <<GUEST
 set -euo pipefail
-if [[ -e ~/.local/share/anfs/sources/anfs/core && ! -L ~/.local/share/anfs/sources/anfs/core ]]; then
-  echo "~/.local/share/anfs/sources/anfs/core is a clone (from --pushed); ppm vm reset $target first"
+if [[ -e ~/.local/share/anfs/sources/anfs/kernel && ! -L ~/.local/share/anfs/sources/anfs/kernel ]]; then
+  echo "~/.local/share/anfs/sources/anfs/kernel is a clone (from --pushed); ppm vm reset $target first"
   exit 1
 fi
 $prime
-bash /src/anfs/core/install.sh --sources /src ${args[*]-}
+bash /src/anfs/kernel/install.sh --sources /src ${args[*]-}
 GUEST
 }

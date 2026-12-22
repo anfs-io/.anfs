@@ -18,7 +18,7 @@ first time), not an ISO, so it has no answer file.
   password, to install the key, and the provision steps run as root through its sudo.
 - **`/src`**, a link (`/etc/synthetic.conf`) to where tart mounts volumes: the machine
   `machines/anfs-test-macos` mounts the host's sources there, read-only (`volumes:
-  ["${ANFS_SOURCES_HOME}/*:/src:ro"]`, each organisation at `/src/<org>`: `/src/anfs/core`).
+  ["${ANFS_SOURCES_HOME}/*:/src:ro"]`, each organisation at `/src/<org>`: `/src/anfs/kernel`).
 - **No Homebrew and no Xcode command line tools**, on purpose: a run exercises all of
   `install.sh`.
 

@@ -149,7 +149,7 @@ FINGERPRINT='
 ppm list --status=installed,outdated,gone --json | yq -p json -r ".[] | [.package, .status, .version] | @tsv" | sort
 anfs list --json | yq -p json -r ".[] | [.stack, .status] | @tsv" | sort
 psm ls --json | yq -p json -r ".[] | [.skill, .status, .how] | @tsv" | sort
-anfs src list --json | yq -p json -r ".[] | [.source, .active, .list] | @tsv"
+anfs source list --json | yq -p json -r ".[] | [.source, .active, .list] | @tsv"
 find ~/.config/anfs -maxdepth 1 -mindepth 1 -printf "%f %y %l\n" | sort
 systemctl --user list-unit-files --no-legend --no-pager | awk "{print \$1, \$2}" | sort
 '
@@ -179,16 +179,17 @@ checks() {
     'n=$(ppm list --status=gone --json | yq -p json "length"); [ "$n" = 0 ] || { ppm list --status=gone; exit 1; }'
   step "$loop" "check: nothing outdated" "$T_CHECK" "$m" \
     'n=$(ppm list --status=outdated --json | yq -p json "length"); [ "$n" = 0 ] || { ppm list --status=outdated; exit 1; }'
-  step "$loop" "check: system.yml links to core" "$T_CHECK" "$m" \
-    'l=$(readlink ~/.config/anfs/system.yml); echo "$l"; case "$l" in */sources/core/*) ;; *) exit 1 ;; esac'
-  step "$loop" "check: user.yml, anfs.env link to lcuser" "$T_CHECK" "$m" \
-    'r=0; for f in user.yml anfs.env; do l=$(readlink ~/.config/anfs/$f); echo "$f -> $l"; case "$l" in */sources/lcuser/*) ;; *) r=1 ;; esac; done; exit $r'
+  step "$loop" "check: organizations.yml has lcuser, no user.yml or system.yml" "$T_CHECK" "$m" \
+    'cat ~/.config/anfs/organizations.yml; yq -e ".organizations.lcuser" ~/.config/anfs/organizations.yml >/dev/null || exit 1
+    f=$(ls -d ~/.config/anfs/user.yml ~/.config/anfs/system.yml 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
+  step "$loop" "check: organizations/lcuser.yml, anfs.env link to lcuser/anfs" "$T_CHECK" "$m" \
+    'r=0; for f in organizations/lcuser.yml anfs.env; do l=$(readlink ~/.config/anfs/$f); echo "$f -> $l"; case "$l" in */sources/lcuser/anfs/*) ;; *) r=1 ;; esac; done; exit $r'
   step "$loop" "check: no .list or anfs.conf left" "$T_CHECK" "$m" \
     'f=$(ls -d ~/.config/anfs/*.list ~/.config/anfs/anfs.conf 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
-  step "$loop" "check: anfs src show lcuser" "$T_CHECK" "$m" 'anfs src show lcuser'
+  step "$loop" "check: anfs source show lcuser/anfs" "$T_CHECK" "$m" 'anfs source show lcuser/anfs'
   # no `user` alias (core anfs-xyil): the old shape's `user` source is renamed by the upgrade
-  step "$loop" "check: no source user, nothing installed as user/*" "$T_CHECK" "$m" '
-    r=0; s=$(anfs src list --json); yq -p json -e ".[] | select(.source == \"user\")" <<<"$s" >/dev/null 2>&1 && { echo "a source user"; r=1; }
+  step "$loop" "check: no organisation user, nothing installed as user/*" "$T_CHECK" "$m" '
+    r=0; s=$(anfs source list --json); yq -p json -e ".[] | select(.source == \"user/anfs\")" <<<"$s" >/dev/null 2>&1 && { echo "a source user/anfs"; r=1; }
     [ ! -e ~/.local/share/anfs/sources/user ] || { echo "sources/user"; r=1; }
     [ ! -e ~/.local/state/ppm/installed/user ] || { ls ~/.local/state/ppm/installed/user; r=1; }
     exit $r'
@@ -200,7 +201,7 @@ checks() {
     'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"lcuser/lc-hello\")" || { psm ls; exit 1; }'
   step "$loop" "check: the agent runs (claude --version)" "$T_CHECK" "$m" 'claude --version'
   step "$loop" "check: the tools answer" "$T_CHECK" "$m" \
-    'anfs src list && ppm list >/dev/null && pcm ls && psm ls >/dev/null && wsm ls'
+    'anfs source list && ppm list >/dev/null && pcm ls && psm ls >/dev/null && wsm ls'
   # the links, then each classed on the host (lc_dangling: mise's own state is review)
   lc_run "$loop" "dangling links in ~" "$T_CHECK" g_to "$LC_OUT/$loop-dangling.txt" "$m" \
     'find ~ -xdev -xtype l ! -path "*/.cache/*" 2>/dev/null; exit 0' &&
@@ -327,7 +328,7 @@ loop_upgrade() {
     echo "core $(git -C $s/core rev-parse HEAD) stack $(git -C $s/stack rev-parse HEAD)"
     [ "$(git -C $s/core rev-parse HEAD)" = '"$CORE_OLD"' ] && [ "$(git -C $s/stack rev-parse HEAD)" = '"$STACK_OLD"' ]'
   step upgrade "old: what it is (versions, lists, packages)" "$T_CHECK" "$m" '
-    anfs --version; ppm --version; ls -la ~/.config/anfs; ppm list; anfs src list' &&
+    anfs --version; ppm --version; ls -la ~/.config/anfs; ppm list; anfs source list' &&
     cp "$LC_STEP_LOG" "$LC_OUT/upgrade-old.txt"
 
   # Time passes: GitHub has main again (no $pin from here on), and the user source's main moves
@@ -341,19 +342,23 @@ loop_upgrade() {
     r=0
     for d in ~/.local/share/anfs/sources/*/; do echo "== $d"; git -C "$d" pull --ff-only || r=1; done
     exit $r'
+  # the pulled core is the organisations': the old lists and checkouts move onto them once
+  # (user.yml to organizations.yml, sources/core to sources/anfs/kernel, sources/lcuser to
+  # sources/lcuser/anfs, the links following)
+  step upgrade "upgrade: anfs organization migrate" "$T_STEP" "$m" 'anfs organization migrate'
   step upgrade "upgrade: install.sh --skip-deps --no-shell --repo" "$T_INSTALL" "$m" \
-    'bash ~/.local/share/anfs/sources/core/install.sh --skip-deps --no-shell --repo "$USRC"'
+    'bash ~/.local/share/anfs/sources/anfs/kernel/install.sh --skip-deps --no-shell --repo "$USRC"'
   step upgrade "upgrade: install.sh again (a rerun)" "$T_INSTALL" "$m" \
-    'bash ~/.local/share/anfs/sources/core/install.sh --skip-deps --no-shell --repo "$USRC"'
+    'bash ~/.local/share/anfs/sources/anfs/kernel/install.sh --skip-deps --no-shell --repo "$USRC"'
   step upgrade "upgrade: ppm upgrade" "$T_INSTALL" "$m" 'ppm upgrade'
   step upgrade "upgrade: anfs install lc-base (stack/1password)" "$T_INSTALL" "$m" 'anfs install -y lc-base'
   checks upgrade "$m"
-  step upgrade "check: core and stack at origin/main" "$T_CHECK" "$m" '
-    r=0; for s in core stack; do d=~/.local/share/anfs/sources/$s
+  step upgrade "check: anfs/kernel and anfs/extensions at origin/main" "$T_CHECK" "$m" '
+    r=0; for s in anfs/kernel anfs/extensions; do d=~/.local/share/anfs/sources/$s
       echo "$s $(git -C $d rev-parse --short HEAD) origin/main $(git -C $d rev-parse --short origin/main)"
       [ "$(git -C $d rev-parse HEAD)" = "$(git -C $d rev-parse origin/main)" ] || r=1; done; exit $r'
   step upgrade "check: anfs and ppm are main's versions" "$T_CHECK" "$m" '
-    s=~/.local/share/anfs/sources/core/packages; r=0
+    s=~/.local/share/anfs/sources/anfs/kernel/packages; r=0
     for t in anfs ppm; do v=$(yq .version $s/$t/package.yml); o=$($t --version); echo "$t: main $v, runs $o"
       grep -qw "$v" <<<"$o" || r=1; done; exit $r'
   step upgrade "check: no pre-psm skill dirs in ~/.claude/skills" "$T_CHECK" "$m" '

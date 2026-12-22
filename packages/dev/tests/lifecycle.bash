@@ -374,7 +374,7 @@ lc_build_user_source() {
     g tag old
     find "$w" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
     cp -R "$fx/new/." "$w/"
-    g add -A && g commit -q -m "lcuser: user.yml, anfs.env, stack/1password, a skill"
+    g add -A && g commit -q -m "lcuser: organization.yml, anfs.env, anfs/1password, a skill"
     g tag new
     rm -rf "$out"
     git clone -q --bare "$w" "$out"

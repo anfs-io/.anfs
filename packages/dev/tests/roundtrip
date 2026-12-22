@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The anfs round trip, on a fresh Linux box:
 #
-#   install.sh --sources /src        the toolkit: the stack anfs/system (no pmm or qemu), core and
-#                                    stack linked from /src (install.sh's own option)
-#   anfs src add /src/<org>/anfs     the other mounted sources (anfs, acme, a job's), as a
-#                                    person adds a source
+#   install.sh --sources /src        the toolkit: the stack anfs/system (no pmm or qemu), the
+#                                    organisation anfs's sources linked from /src (install.sh's own option)
+#   anfs organization add <org>      the other mounted organisations (acme, a job's): each
+#                                    /src/<org>/anfs linked at sources/<org>/anfs first
 #   ppm install anfs/pi              an agent, so psm has somewhere to put skills
-#   anfs src install acme            the fixture org source (anfs: packages/dev/tests/fixtures/acme): its packages,
+#   anfs source install acme            the fixture org source (anfs: packages/dev/tests/fixtures/acme): its packages,
 #                                    containers, skills and spaces, tool by tool
 #   checks                           each tool's view of what acme put there
 #   anfs implode                     and $HOME compared with what it was before install.sh
@@ -21,10 +21,11 @@
 # The box starts from a `bootstrap` snapshot: Homebrew, yq and mise already brewed (the
 # software install.sh owns and implode keeps), passwordless sudo for `owner`, and nothing of
 # anfs's. It is built on first use. The source repos are copied from $ROUNDTRIP_SRC_ROOT (one directory
-# per source, mounted at /src/<subdir>, e.g. /src/anfs/core: `anfs work run <job>` sets it to the
+# per source, mounted at /src/<subdir>, e.g. /src/anfs/kernel: `anfs work run <job>` sets it to the
 # job's directory; by default the directory this anfs checkout is in) and
 # mounted read-only, so a run tests one consistent snapshot of the working tree while editing goes
-# on. Of core, stack and anfs, a root without one gets the installed source (roundtrip_sources).
+# on. Of anfs/kernel, anfs/extensions and anfs/anfs, a root without one gets the installed source
+# (roundtrip_sources).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -111,32 +112,35 @@ box() {
   $H exec "$distro" -- bash -c '[ -x /home/linuxbrew/.linuxbrew/bin/brew ] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export PATH="$HOME/.local/bin:$PATH"; export PMM_INSTALL=validate; '"$1"
 }
 
-echo "== install.sh --sources /src (core and stack from the mounted trees)"
-box 'bash /src/anfs/core/install.sh --sources /src'
+echo "== install.sh --sources /src (the kernel and the extensions from the mounted trees)"
+box 'bash /src/anfs/kernel/install.sh --sources /src'
 
-# The other mounted trees as sources, the way a person adds one: your list, above core and stack
-echo "== anfs src add: the other /src sources"
+# The other mounted trees as organisations, the way a person adds one, each default source linked
+# from /src first (a linked source is never cloned or pulled)
+echo "== anfs organization add: the other /src organisations"
 box '
   set -e
   added=""
   for src in /src/*/anfs; do
     [ -d "$src" ] || continue
     # an organisation'"'"'s default source, /src/<org>/anfs (anfs: this repo, unless install.sh
-    # linked it); anfs/core and anfs/stack are install.sh'"'"'s
+    # linked it); anfs/kernel and anfs/extensions are install.sh'"'"'s
     a=$(basename "$(dirname "$src")")
     [ -e ~/.local/share/anfs/sources/"$a"/anfs ] && continue
-    anfs src add "$src" "$a"
-    added="$added $a"
+    mkdir -p ~/.local/share/anfs/sources/"$a"
+    ln -s "$src" ~/.local/share/anfs/sources/"$a"/anfs
+    anfs organization add "$a" --resolve auto
+    added="$added $a/anfs"
   done
-  [ -z "$added" ] || anfs src update $added
+  [ -z "$added" ] || anfs source update $added
 '
 
-echo "== anfs src list"
-box 'anfs src list'
+echo "== anfs source list"
+box 'anfs source list'
 
-echo "== ppm install anfs/pi, then anfs src install ${installs[*]}"
+echo "== ppm install anfs/pi, then anfs source install ${installs[*]}"
 box 'ppm install anfs/pi' || echo "!! ppm install anfs/pi failed"
-box "anfs src install -y ${installs[*]}" || echo "!! anfs src install failed"
+box "anfs source install -y ${installs[*]}" || echo "!! anfs source install failed"
 
 status=0
 check() {

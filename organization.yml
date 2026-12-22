@@ -1,0 +1,8 @@
+# The organisation anfs (anfs-io/.anfs): this repo is its default source, anfs/anfs. The kernel
+# and the extensions keep their GitHub names (anfs-io/system, anfs-io/stack). A machine reads
+# this file through ~/.config/anfs/organizations/anfs.yml, the link `anfs source update` makes.
+name: anfs
+sources:
+  anfs: {origin: .anfs}
+  kernel: {origin: system}
+  extensions: {origin: stack}

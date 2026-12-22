@@ -3,7 +3,7 @@
 #
 # The dev package's commands source lib/anfs from ~/.local/lib/anfs, as every tool does. In the
 # test HOME that is a link to a core checkout: $ANFS_CORE_DIR when set, else the core beside this
-# one (a job's layout: ~/work/<job>/{core,anfs}), else the installed source (sources/anfs/core).
+# one (a job's layout: ~/work/<job>/{kernel,anfs}), else the installed source (sources/anfs/kernel).
 
 # not <command> [args...]: succeeds when the command fails. A bare `! command` fails a test only as
 # its last line (bash's errexit ignores a negated command); a call to not fails it anywhere.
@@ -11,8 +11,8 @@ not() { ! "$@"; }
 
 dev_core_dir() {
   local here="$BATS_TEST_DIRNAME/../../.." d
-  for d in "${ANFS_CORE_DIR:-}" "$here/../core" "${XDG_DATA_HOME:-$HOME/.local/share}/anfs/sources/anfs/core"; do
-    [[ -n "$d" && -f "$d/packages/anfs/home/.local/lib/anfs/cli.sh" ]] && { (cd "$d" && pwd -P); return 0; }
+  for d in "${ANFS_CORE_DIR:-}" "$here/../kernel" "${XDG_DATA_HOME:-$HOME/.local/share}/anfs/sources/anfs/kernel"; do
+    [[ -n "$d" && -f "$d/distro/lib/anfs/cli.sh" ]] && { (cd "$d" && pwd -P); return 0; }
   done
   return 1
 }
@@ -33,10 +33,10 @@ dev_setup() {
   export ANFS_WORK_HOME="$T/work" ANFS_WORK_TMP="$T/tmp"
   SOURCES="$HOME/.local/share/anfs/sources"
   mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$HOME/.config/anfs" "$SOURCES" "$T/bare" "$T/seed"
-  ln -s "$CORE/packages/anfs/home/.local/lib/anfs" "$HOME/.local/lib/anfs"
-  # the machine's list only: no tool default (ANFS_SOURCES_DEFAULT empty), no org declarations
-  export ANFS_SOURCES_DEFAULT=
-  printf 'sources:\n' > "$HOME/.config/anfs/sources.yml"
+  ln -s "$CORE/distro/lib/anfs" "$HOME/.local/lib/anfs"
+  # the machine's list only: no tool default (ANFS_ORGS_DEFAULT empty), no org declarations
+  export ANFS_ORGS_DEFAULT=
+  printf 'organizations:\n' > "$HOME/.config/anfs/organizations.yml"
   HOOKS="$DEV/home/.local/bin/anfs-hooks"
 }
 
@@ -51,24 +51,24 @@ mkbare() {
   printf 'file://%s\n' "$T/bare/$name.git"
 }
 
-# A source <org>: an organisation's default source, a bare repo cloned at sources/<org>/anfs and
-# listed in the machine's sources.yml, as `anfs src add` leaves one. Prints the clone's path.
+# An organisation <org> and its default source <org>/anfs, a bare repo cloned at sources/<org>/anfs
+# and its URL the source's origin in the machine's organizations.yml. Prints the clone's path.
 mksource() {
   local org="$1" url
   url=$(mkbare "$org")
   mkdir -p "$SOURCES/$org"
   git clone -q "$url" "$SOURCES/$org/anfs"
-  printf '  %s: {url: %s}\n' "$org" "$url" >> "$HOME/.config/anfs/sources.yml"
+  printf '  %s: {sources: {anfs: {origin: "%s"}}}\n' "$org" "$url" >> "$HOME/.config/anfs/organizations.yml"
   printf '%s\n' "$SOURCES/$org/anfs"
 }
 
-# A source that is a local path: linked, not cloned
+# An organisation whose default source is a local path: linked, not cloned
 mklocal() {
   local org="$1" dir="$T/local/$1"
   mkdir -p "$dir" "$SOURCES/$org"
   git init -q -b main "$dir"
   ln -s "$dir" "$SOURCES/$org/anfs"
-  printf '  %s: {url: %s}\n' "$org" "$dir" >> "$HOME/.config/anfs/sources.yml"
+  printf '  %s: {sources: {anfs: {origin: "%s"}}}\n' "$org" "$dir" >> "$HOME/.config/anfs/organizations.yml"
 }
 
 # commit <dir> [file]: one more commit in a worktree or clone

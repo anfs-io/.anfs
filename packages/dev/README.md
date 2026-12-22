@@ -6,7 +6,7 @@ packages, and `anfs hooks`, are anfs/anfs's since dev 0.5.0 (core's AGENTS.md, "
 dispatch needs it on every host); its docs are core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 ```bash
-anfs src add git@github.com:anfs-io/.anfs anfs   # org anfs's default source; anfs/core and anfs/stack are its delegated ones
+anfs source update anfs/anfs   # the organisation anfs's default source (anfs-io/.anfs), beside anfs/kernel and anfs/extensions
 ppm install anfs/dev
 ```
 
@@ -24,7 +24,7 @@ core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 The tests of this package: `bats packages/dev/tests/<file>.bats </dev/null`. They run against a
 core checkout: `$ANFS_CORE_DIR`, else the `core` beside this checkout (a job's layout), else the
-installed one (`~/.local/share/anfs/sources/anfs/core`).
+installed one (`~/.local/share/anfs/sources/anfs/kernel`).
 
 ## Three Ways to Test an Install
 
@@ -46,7 +46,7 @@ but it shares your machine, so it proves nothing about a bare one.
 **`ppm container`** is the workhorse. The boxes are ordinary pcm services, this source's
 `containers/anfs-test-debian` and `anfs-test-fedora`. Each has two test users (`owner`, who has
 sudo with a password, and `other`, who has none) and every source repo mounted read-only at
-`/src/<subdir>` (pcm's `anfs-sources` mount set: `/src/anfs/core`, `/src/<org>/anfs`), so the box tests your **working tree** — edits
+`/src/<subdir>` (pcm's `anfs-sources` mount set: `/src/anfs/kernel`, `/src/<org>/anfs`), so the box tests your **working tree** — edits
 show up without committing. The boxes run privileged so podman works inside them, and that is
 declared in their resources with the reason. Snapshots make the expensive part reusable:
 install Homebrew once, `ppm container snapshot debian brew`, and every later

@@ -332,13 +332,16 @@ EOF
   git -C "$b" cat-file -e old:packages/anfs/home/.config/anfs/user.list
   git -C "$b" cat-file -e old:packages/anfs/home/.config/anfs/anfs.conf
   not git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.list 2>/dev/null
-  git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.yml
+  git -C "$b" cat-file -e new:organization.yml
+  not git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.yml 2>/dev/null
   git -C "$b" show old:stacks/lc-base/stack.yml | grep -q stack/op
-  git -C "$b" show new:stacks/lc-base/stack.yml | grep -q stack/1password
+  git -C "$b" show new:stacks/lc-base/stack.yml | grep -q anfs/1password
   git -C "$b" ls-tree new packages/hello/home/.local/bin/lc-hello | grep -q '^100755'
-  # the URL the lists name is where the loops serve it in the guest, as a git URL: a bare repo's
-  # path would be linked as a local source with no files (the onboard loop's first run)
-  git -C "$b" show new:packages/anfs/home/.config/anfs/user.yml | grep -qF 'lcuser: {url: "file:///var/tmp/anfs-lifecycle/lcuser.git"}'
+  # it names itself lcuser, and its default source is where the loops serve it in the guest, as a
+  # git URL: a bare repo's path would be linked as a local source with no files (the onboard loop's
+  # first run)
+  [ "$(git -C "$b" show new:organization.yml | yq -r '.name')" = lcuser ]
+  [ "$(git -C "$b" show new:organization.yml | yq -r '.sources.anfs.origin')" = file:///var/tmp/anfs-lifecycle/lcuser.git ]
   git -C "$b" show old:packages/anfs/home/.config/anfs/user.list | grep -qxF 'file:///var/tmp/anfs-lifecycle/lcuser.git user'
   # old core registers --repo under the alias user (install_repo, PPM_USER_REPO_ALIAS): the old
   # list and stack name it so, or a rerun of install.sh finds no user/anfs
@@ -351,7 +354,7 @@ EOF
   command -v yq >/dev/null || skip "no yq"
   for f in "$BATS_TEST_DIRNAME"/fixtures/lifecycle/*/stacks/*/stack.yml \
            "$BATS_TEST_DIRNAME"/fixtures/lifecycle/*/packages/*/package.yml \
-           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/new/packages/anfs/home/.config/anfs/user.yml; do
+           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/new/organization.yml; do
     yq -e '.' "$f" >/dev/null
   done
 }

@@ -1,10 +1,11 @@
 
 The anfs source (`anfs-io/.anfs`): the default source of the organisation anfs (anfs-t0r8s), what a
 person or an agent needs to work on anfs itself, and nothing a user of anfs needs. Core's AGENTS.md
-is the reference for the toolkit; this file is about the tooling around it. A machine lists it in
-its own `~/.config/anfs/sources.yml` (`anfs src add`), checked out at
-`~/.local/share/anfs/sources/anfs/anfs`. Its `sources.yml` (at the top) is the organisation's
-declaration: its delegated sources, `anfs/stack` and `anfs/core`.
+is the reference for the toolkit; this file is about the tooling around it. Every machine has
+the organisation anfs (the tool's own list names it), so this repo is the source `anfs/anfs`,
+checked out at `~/.local/share/anfs/sources/anfs/anfs`. Its `organization.yml` (at the top) is the
+organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `kernel`
+(anfs-io/system) and `extensions` (anfs-io/stack).
 
 ## Layout
 
@@ -99,16 +100,17 @@ boxes are pcm services, `containers/anfs-test-<distro>`) and
 `ppm vm` (macOS on Apple silicon; the boxes are pmm machines, `machines/anfs-test-<target>`, from
 the image of the same name on the tart backend) share one contract: two test users, `owner` (sudo with
 a password) and `other` (none), and the host's source repos mounted **read-only at `/src/<subdir>`** (the sources dir's layout:
-`/src/anfs/core`, `/src/<org>/anfs`),
+`/src/anfs/kernel`, `/src/<org>/anfs`),
 so a box tests the working tree rather than the pushed repos. `ppm user` makes a throwaway user on
 the host instead, which is the cheapest way to exercise the non-owner Homebrew path.
 
-Both harnesses, and the round trips, run `bash /src/anfs/core/install.sh --sources /src`: install.sh's
+Both harnesses, and the round trips, run `bash /src/anfs/kernel/install.sh --sources /src`: install.sh's
 own option links core and every source its lists name from `/src/<subdir>` instead of cloning
-GitHub's, and `anfs src update` never pulls a linked source (core AGENTS.md, "Your Customization
+GitHub's, and `anfs source update` never pulls a linked source (core AGENTS.md, "Your Customization
 Repo"; the docs' `units/setup/07`). Nothing is linked or written ahead of it. The round trips then
-add the other mounted sources (anfs, acme, a job's others) with `anfs src add /src/<org>/anfs <org>` and
-`anfs src update`, as a person would; `ppm container|vm install` add none.
+add the other mounted organisations (acme, a job's others): `/src/<org>/anfs` linked at
+`sources/<org>/anfs`, then `anfs organization add <org> --resolve auto` (a linked source is never
+cloned or pulled) and `anfs source update`; `ppm container|vm install` add none.
 
 `ppm vm` differs from `ppm container` in four places, each forced by the platform rather than by
 taste (the first two live in the image, `images/anfs-test-macos/provision/10-provision.sh`; the

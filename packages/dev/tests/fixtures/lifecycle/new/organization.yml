@@ -1,0 +1,5 @@
+# lcuser's declaration, as an organisation's .anfs has one: its name, and its default source (this
+# repo, served in the guest at /var/tmp/anfs-lifecycle/lcuser.git, a git URL: cloned, not linked).
+name: lcuser
+sources:
+  anfs: {origin: "file:///var/tmp/anfs-lifecycle/lcuser.git"}

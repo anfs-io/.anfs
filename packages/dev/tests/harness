@@ -3,7 +3,7 @@
 #
 # Frozen copy of ppm/dev's `ppm container`, cut loose from ppm's libs so the anfs refactor cannot
 # break the thing that tests it. It knows nothing about ppm: it mounts host source repos read-only
-# at /src/<subdir> (anfs/core, <org>/anfs: the sources dir's layout) and runs commands as a test
+# at /src/<subdir> (anfs/kernel, <org>/anfs: the sources dir's layout) and runs commands as a test
 # user. What a test does with those mounts (linking them into a tool's data dir, running
 # install.sh) belongs to the test scripts next to this file.
 set -euo pipefail
@@ -112,9 +112,9 @@ cmd_start() {
     local dir n
     for dir in "$HARNESS_SRC_ROOT"/*/; do
       [[ -e "$dir/.git" ]] || continue
-      # the sources dir's layout: core, stack and anfs are org anfs's; any other an org's default
+      # the sources dir's layout: kernel, extensions and anfs are org anfs's; any other an org's default
       n=$(basename "$dir")
-      case "$n" in core|stack|anfs) n="anfs/$n" ;; *) n="$n/anfs" ;; esac
+      case "$n" in kernel|extensions|anfs) n="anfs/$n" ;; *) n="$n/anfs" ;; esac
       srcs+=("$n=${dir%/}")
     done
   fi

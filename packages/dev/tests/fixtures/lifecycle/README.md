@@ -6,8 +6,9 @@ first commit (tag `old`), `new/` the second (tag `new`, and `main`).
 
 | | `old/` (as rws was on 2026-12-11) | `new/` (as rws is) |
 | --- | --- | --- |
-| `packages/anfs` | `user.list`, `anfs.conf` | `user.yml`, `anfs.env` (a layer of core/anfs's) |
-| `stacks/lc-base` | `stack/op` | `stack/1password`, the skill `lcuser/lc-hello` |
+| `organization.yml` | none | `name: lcuser`, its default source (the `file://` URL) |
+| `packages/anfs` | `user.list`, `anfs.conf` | `anfs.env` (a layer of anfs/anfs's) |
+| `stacks/lc-base` | `stack/op` | `anfs/1password`, the skill `lcuser/lc-hello` |
 | `packages/hello` | `lc-hello` | the same |
 
 `old/` lists itself under the alias `user`, and its stack names `user/anfs` and `user/hello`: old

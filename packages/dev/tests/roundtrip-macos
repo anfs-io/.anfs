@@ -2,10 +2,11 @@
 # The anfs round trip on macOS, in a tart VM (anfs/dev's `ppm vm`; Apple silicon only):
 #
 #   install.sh --sources /src        on a vanilla macOS: Xcode CLT, Homebrew, then the toolkit,
-#                                    core and stack linked from /src (install.sh's own option)
-#   anfs src add /src/<org>/anfs     the other mounted sources, and acme from anfs's tree
+#                                    the organisation anfs's sources linked from /src (install.sh's own option)
+#   anfs organization add <org>      the other mounted organisations, and acme from anfs's tree
+#                                    (each /src/<org>/anfs linked at sources/<org>/anfs first)
 #   ppm install anfs/pi              an agent, so psm has somewhere to put skills
-#   anfs src install acme            the fixture org source, tool by tool (acme/acme-mac adds a cask)
+#   anfs source install acme            the fixture org source, tool by tool (acme/acme-mac adds a cask)
 #   checks                           what Linux can't show: CLT, /opt/homebrew, casks, the bash floor
 #   anfs implode [--all]             and $HOME compared with what it was before install.sh
 #
@@ -15,12 +16,12 @@
 #          implode --all must refuse until it is changed back (the login-shell guard)
 #
 # pcm cannot run here: a macOS guest has no nested virtualization, so the podman machine pcm would
-# create cannot start. Its containers are installed by `anfs src install acme` and fail; the checks
+# create cannot start. Its containers are installed by `anfs source install acme` and fail; the checks
 # only require that the failure is reported and that implode leaves nothing behind.
 #
 # The VM is recreated from the image's build for every run, with a frozen copy of the source repos
 # from $ROUNDTRIP_SRC_ROOT (a job's directory under `anfs work run`, by default the directory this
-# anfs checkout is in; of core, stack and anfs, the installed source where it has none) mounted read-only at /src/<subdir> (anfs/core: one tart
+# anfs checkout is in; of anfs/kernel, anfs/extensions and anfs/anfs, the installed source where it has none) mounted read-only at /src/<subdir> (anfs/kernel: one tart
 # share per organisation, /src/<org>, as tart's shares are flat), and only those
 # listed as the box's sources.
 #
@@ -95,28 +96,30 @@ GUEST
 snapshot_home() { box 'cd ~ && find . -mindepth 1 2>/dev/null | LC_ALL=C sort'; }
 before=$(snapshot_home)
 
-echo "== install.sh --sources /src (core and stack from the mounted trees)"
-box 'bash /src/anfs/core/install.sh --sources /src' | tail -n 5
+echo "== install.sh --sources /src (the kernel and the extensions from the mounted trees)"
+box 'bash /src/anfs/kernel/install.sh --sources /src' | tail -n 5
 
 # The other mounted trees as sources (acme among them), the way a person adds one
-echo "== anfs src add: the other /src sources, acme"
+echo "== anfs organization add: the other /src organisations, acme"
 box '
   set -e
   added=""
   for s in '"$aliases"'; do
     # an organisation'"'"'s default source, <org>/anfs (anfs: this repo, unless install.sh linked
-    # it); anfs/core and anfs/stack are install.sh'"'"'s
+    # it); anfs/kernel and anfs/extensions are install.sh'"'"'s
     case "$s" in */anfs) a="${s%/anfs}" ;; *) continue ;; esac
     [ -e ~/.local/share/anfs/sources/"$a"/anfs ] && continue
-    anfs src add "/src/$s" "$a"
-    added="$added $a"
+    mkdir -p ~/.local/share/anfs/sources/"$a"
+    ln -s "/src/$s" ~/.local/share/anfs/sources/"$a"/anfs
+    anfs organization add "$a" --resolve auto
+    added="$added $a/anfs"
   done
-  [ -z "$added" ] || anfs src update $added
+  [ -z "$added" ] || anfs source update $added
 ' | tail -n 5
 
-echo "== ppm install anfs/pi, then anfs src install acme"
+echo "== ppm install anfs/pi, then anfs source install acme"
 box 'ppm install anfs/pi' >/dev/null || echo "!! ppm install anfs/pi failed"
-acme_out=$(box 'anfs src install -y acme' 2>&1) || true
+acme_out=$(box 'anfs source install -y acme' 2>&1) || true
 
 status=0
 check() {
