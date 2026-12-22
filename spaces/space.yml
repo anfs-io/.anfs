@@ -1,9 +1,10 @@
 id: tkj76y3nfx
 # docs is the space's docs store (chorus's items and documents, anfs-49apq: stores: below);
 # runtime is in its tree, guarded; events is read by its reports, never guarded (guard.except).
-# core, stack and anfs (this source, anfs-io/.anfs) are anfs sources (anfs-mtsyn): their clones
-# stay at ~/.local/share/anfs/sources/<alias>, where the installed tools run from, and wsm install
-# links them into the space; in its tree like the rest (dsm counts them, the guard covers them)
+# anfs/core, anfs/stack and anfs (this source, anfs-io/.anfs, the organisation's default source)
+# are anfs sources (anfs-mtsyn, anfs-t0r8s): their clones stay at ~/.local/share/anfs/sources/anfs/
+# (core, stack, and anfs for this one), where the installed tools run from, and wsm install links
+# them into the space; in its tree like the rest (dsm counts them, the guard covers them)
 repositories:
   - url: git@github.com:anfs-io/docs
   - url: git@github.com:anfs-io/runtime
@@ -12,9 +13,9 @@ repositories:
   - url: git@github.com:anfs-io/homebrew-tap
   - url: git@github.com:anfs-io/infra
   - url: git@github.com:anfs-io/website
-  - {source: core}
-  - {source: stack}
-  - {source: anfs-dev, path: anfs}
+  - {source: anfs/core}
+  - {source: anfs/stack}
+  - {source: anfs, path: anfs}
 stores:
   docs: docs
 skills:
@@ -22,12 +23,12 @@ skills:
     skills:
       - grill-with-docs
   # writing an anfs tool: anfs tool new, anfs tool check, the rules that need judgement (core's)
-  - core/anfs-tool
+  - anfs/anfs-tool
   # UI work (anfs-ui and its plugins): what to ask, options with trade-offs, the review from
   # screenshots (ux-design); ruby_ui, Phlex, Tailwind 4, Hotwire (ruby-ui); both stack's, linked
   # live. Vercel's code-level review of UI code, adopted as is (anfs-xbpk)
-  - stack/ux-design
-  - stack/ruby-ui
+  - anfs/ux-design
+  - anfs/ruby-ui
   - repo: vercel-labs/agent-skills
     skills:
       - web-design-guidelines
@@ -39,8 +40,8 @@ skills:
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
-# greps BACKLOG.md. `anfs agents match --type report.filed --space anfs-dev --subject r-1 --data
-# to=file --data package=core/pcm` shows what a report would start, starting nothing.
+# greps BACKLOG.md. `anfs agents match --type report.filed --space anfs --subject r-1 --data
+# to=file --data source=anfs/core --data package=anfs/pcm` shows what a report would start, starting nothing.
 #
 # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
 # step of land: is an approval in `anfs inbox`: merge (a fast-forward of the job's branch into the
@@ -50,18 +51,18 @@ skills:
 # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
 approvals: {merge: person, install: person, push: person}
 
-# The guard (stack/chorus, anfs-hgiui): chorus blocks an edit on the default branch of the
+# The guard (anfs/chorus, anfs-hgiui): chorus blocks an edit on the default branch of the
 # space's tree (its clones and its sources, from either path; orig's repos are read only, so left
 # out).
 guard:
   level: block
-  except: [events, anfs-dev/orig/marketplace, anfs-dev/orig/ans]
+  except: [events, anfs/orig/marketplace, anfs/orig/ans]
 
 # The interactive coordinator (agents/06): the first Claude Code session started at this space's
-# root (`wsm cd anfs-dev`) holds the space's coordinator role and is woken by its events, the
+# root (`wsm cd anfs`) holds the space's coordinator role and is woken by its events, the
 # default wake set (reports filed, runs that end or wait on the person, unhandled work, approvals
 # requested); other sessions in the space name it, and take over when it is gone. The hooks are
-# in the user scope, ~/.claude/settings.json, the same for every space (core/wsm's install writes
+# in the user scope, ~/.claude/settings.json, the same for every space (anfs/wsm's install writes
 # them; anything else there stays); `wsm install` records this space's policy.
 # Dispatched runs never coordinate: they load no settings file.
 coordinator: claude
@@ -71,21 +72,23 @@ agents:
   maintainer: {harness: claude, concurrency: 1, budget_usd: 10}
 # dispatch: stays (not rules:, wake:) while this machine's anfsd is older than v0.9.0, which
 # alone reads rules: (anfs-jk4ju); wsm validate warns of it until then
+# A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
+# data (source: anfs/core, anfs/stack), which tells core's reports from stack's
 dispatch:
-  - {name: fix-core-report, on: {type: report.filed, data: {to: file, package: "core/*"}},
+  - {name: fix-core-report, on: {type: report.filed, data: {to: file, source: anfs/core}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [core]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
      land: [merge, install],
      # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
      # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
      verify: [anfs, work, run, "{{job}}", core, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
-  - {name: fix-stack-report, on: {type: report.filed, data: {to: file, package: "stack/*"}},
+  - {name: fix-stack-report, on: {type: report.filed, data: {to: file, source: anfs/stack}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [stack]},
      prompt_file: prompts/report-filed.md, timeout: 2h,
      land: [merge, install],
      # the reported package's suite (stack has one per package); the package is an argument, never shell text
      verify: [anfs, work, run, "{{job}}", stack, --, sh, -c,
-              'p="${1#stack/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
+              'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
               sh, "{{data.package}}"]}
 
 # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time core's main

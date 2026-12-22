@@ -1,7 +1,10 @@
 
-The anfs-dev source (`anfs-io/dev-anfs`): what a person or an agent needs to work on anfs itself,
-and nothing a user of anfs needs. Core's AGENTS.md is the reference for the toolkit; this file is
-about the tooling around it. It is a source of your own list, `user.yml` (`anfs src add`).
+The anfs source (`anfs-io/.anfs`): the default source of the organisation anfs (anfs-t0r8s), what a
+person or an agent needs to work on anfs itself, and nothing a user of anfs needs. Core's AGENTS.md
+is the reference for the toolkit; this file is about the tooling around it. A machine lists it in
+its own `~/.config/anfs/sources.yml` (`anfs src add`), checked out at
+`~/.local/share/anfs/sources/anfs/anfs`. Its `sources.yml` (at the top) is the organisation's
+declaration: its delegated sources, `anfs/stack` and `anfs/core`.
 
 ## Layout
 
@@ -17,7 +20,7 @@ about the tooling around it. It is a source of your own list, `user.yml` (`anfs 
   is its image, and `images/anfs-dev` a Debian image with the toolkit installed. Both
   build on core's base images with `from:` (core is lower priority, which is the way `from:`
   resolves).
-- `spaces/space.yml` — the `anfs-dev` space (`~/spaces/anfs-dev`): wsm clones `anfs-io/docs` into
+- `spaces/space.yml` — the `anfs` space (`~/spaces/anfs`): wsm clones `anfs-io/docs` into
   it (`docs/`); its dispatch rules, approvals, coordinator and post_merge: (core's full suite on main after a merge).
 
 Moved from core (core 1066363) in plan `dev-source/01-move`.
@@ -26,15 +29,15 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 
 The git hooks are core's since anfs-s1gc3 (core AGENTS.md, "Git hooks"): a runner,
 `~/.local/lib/anfs/git-hooks`, that a repo points its own `core.hooksPath` at (`anfs hooks
-install <repo>`, core/anfs), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
+install <repo>`, anfs/anfs), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
 What this package's hooks did is there now:
 
 - the manifests (`ANFS_META_KINDS`, core's `lib/anfs/meta.sh`, was `META_KINDS` in
-  `lib/package-meta.sh`), the bands and the layering check: core/anfs's pre-commit piece;
-- the lockstep bump (a release's `X.Y.0-dev.N`): core/vrm's pre-push piece, `vrm bump`, in a repo
+  `lib/package-meta.sh`), the bands and the layering check: anfs/anfs's pre-commit piece;
+- the lockstep bump (a release's `X.Y.0-dev.N`): anfs/vrm's pre-push piece, `vrm bump`, in a repo
   a release resource names as a part (core's `releases/anfs/release.yml`: events, runtime, core),
   replacing the root `release.yml`;
-- patch bumps: core/anfs's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
+- patch bumps: anfs/anfs's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
   stack and your own repo, if you want them bumped).
 
 dev 0.5.0 ships no hooks. A repo still on the old `~/.config/git/ppm-hooks` is moved to the runner
@@ -46,7 +49,7 @@ End to end, on a fresh Linux box:
 
 ```
 packages/dev/tests/roundtrip [debian|fedora] [source...]
-    # install.sh, ppm install stack/pi, anfs install acme (or the named sources), checks,
+    # install.sh, ppm install anfs/pi, anfs install acme (or the named sources), checks,
     # anfs implode, then $HOME diffed against its pre-install state
 ```
 
@@ -56,7 +59,7 @@ On macOS (Apple silicon), in a tart VM from `ppm vm build macos`'s vanilla base:
 packages/dev/tests/roundtrip-macos [--all]
     # the same sequence on a Mac with no Homebrew or CLT: install.sh installs both. Checks the CLT,
     # /opt/homebrew, a cask (acme/acme-mac), the bash floor under /bin/bash, and with --all the
-    # login-shell guard (stack/bash makes Homebrew's bash the login shell; implode --all refuses)
+    # login-shell guard (anfs/bash makes Homebrew's bash the login shell; implode --all refuses)
 ```
 
 pcm cannot run containers in the macOS VM: a macOS guest gets no nested virtualization, so the
@@ -73,8 +76,8 @@ podman machine cannot start (the check is that pcm reports it and implode leaves
   another source's, a container, a skill, and two spaces.
 - The round trip starts from a `bootstrap` snapshot (Homebrew, yq, mise; passwordless sudo),
   built on first use, and tests a copy of the checkouts in `ROUNDTRIP_SRC_ROOT`: a job's directory
-  under `anfs work run`, by default the directory the running anfs-dev checkout is in. Of core,
-  stack and anfs-dev, one the root does not hold is the installed source (`roundtrip-sources`).
+  under `anfs work run`, by default the directory the running anfs checkout is in. Of core,
+  stack and anfs, one the root does not hold is the installed source (`roundtrip-sources`).
 - Anything the diff reports is a tool writing outside its own directories, or an implode missing
   it. What implode keeps on purpose (Homebrew and its caches, mise's tools, podman's storage,
   GitHub's host keys, space contents) is listed in the script's `IGNORE_RE`.
@@ -91,19 +94,20 @@ packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [onboard|rei
 
 Its host-side logic is `lifecycle.bash`, tested with no VM by `lifecycle.bats`.
 
-`anfs-dev/dev` provides the throwaway machines to validate them on. `ppm container` (Debian, Fedora; the
+`anfs/dev` provides the throwaway machines to validate them on. `ppm container` (Debian, Fedora; the
 boxes are pcm services, `containers/anfs-test-<distro>`) and
 `ppm vm` (macOS on Apple silicon; the boxes are pmm machines, `machines/anfs-test-<target>`, from
 the image of the same name on the tart backend) share one contract: two test users, `owner` (sudo with
-a password) and `other` (none), and the host's source repos mounted **read-only at `/src/<alias>`**,
+a password) and `other` (none), and the host's source repos mounted **read-only at `/src/<subdir>`** (the sources dir's layout:
+`/src/anfs/core`, `/src/<org>/anfs`),
 so a box tests the working tree rather than the pushed repos. `ppm user` makes a throwaway user on
 the host instead, which is the cheapest way to exercise the non-owner Homebrew path.
 
-Both harnesses, and the round trips, run `bash /src/core/install.sh --sources /src`: install.sh's
-own option links core and every source its lists name from `/src/<alias>` instead of cloning
+Both harnesses, and the round trips, run `bash /src/anfs/core/install.sh --sources /src`: install.sh's
+own option links core and every source its lists name from `/src/<subdir>` instead of cloning
 GitHub's, and `anfs src update` never pulls a linked source (core AGENTS.md, "Your Customization
 Repo"; the docs' `units/setup/07`). Nothing is linked or written ahead of it. The round trips then
-add the other mounted sources (anfs-dev, acme, a job's others) with `anfs src add /src/<alias>` and
+add the other mounted sources (anfs, acme, a job's others) with `anfs src add /src/<org>/anfs <org>` and
 `anfs src update`, as a person would; `ppm container|vm install` add none.
 
 `ppm vm` differs from `ppm container` in four places, each forced by the platform rather than by

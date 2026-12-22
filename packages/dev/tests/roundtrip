@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The anfs round trip, on a fresh Linux box:
 #
-#   install.sh --sources /src        the toolkit: the stack core/system (no pmm or qemu), core and
+#   install.sh --sources /src        the toolkit: the stack anfs/system (no pmm or qemu), core and
 #                                    stack linked from /src (install.sh's own option)
-#   anfs src add /src/<alias>        the other mounted sources (anfs-dev, acme, a job's), as a
+#   anfs src add /src/<org>/anfs     the other mounted sources (anfs, acme, a job's), as a
 #                                    person adds a source
-#   ppm install stack/pi             an agent, so psm has somewhere to put skills
-#   anfs src install acme            the fixture org source (anfs-dev: packages/dev/tests/fixtures/acme): its packages,
+#   ppm install anfs/pi              an agent, so psm has somewhere to put skills
+#   anfs src install acme            the fixture org source (anfs: packages/dev/tests/fixtures/acme): its packages,
 #                                    containers, skills and spaces, tool by tool
 #   checks                           each tool's view of what acme put there
 #   anfs implode                     and $HOME compared with what it was before install.sh
@@ -21,10 +21,10 @@
 # The box starts from a `bootstrap` snapshot: Homebrew, yq and mise already brewed (the
 # software install.sh owns and implode keeps), passwordless sudo for `owner`, and nothing of
 # anfs's. It is built on first use. The source repos are copied from $ROUNDTRIP_SRC_ROOT (one directory
-# per alias: `anfs work run <job>` sets it to the job's directory; by default the directory this
-# anfs-dev checkout is in) and
+# per source, mounted at /src/<subdir>, e.g. /src/anfs/core: `anfs work run <job>` sets it to the
+# job's directory; by default the directory this anfs checkout is in) and
 # mounted read-only, so a run tests one consistent snapshot of the working tree while editing goes
-# on. Of core, stack and anfs-dev, a root without one gets the installed source (roundtrip_sources).
+# on. Of core, stack and anfs, a root without one gets the installed source (roundtrip_sources).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -59,7 +59,7 @@ podman_x() { podman exec -u root "$box_name" "$@"; }
 build_bootstrap() {
   echo "== building $distro-bootstrap snapshot (once)"
   podman rm -f "$box_name" >/dev/null 2>&1 || true
-  $H start "$distro" --src anfs=../../.. >/dev/null
+  $H start "$distro" --src anfs/anfs=../../.. >/dev/null
   podman_x bash -c 'echo "owner ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/owner && chmod 440 /etc/sudoers.d/owner'
   case "$distro" in
     debian) podman_x bash -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential procps curl file git >/dev/null' ;;
@@ -85,12 +85,13 @@ trap 'rm -rf "$copy"' EXIT
 srcs=()
 # shellcheck source=/dev/null
 source ./roundtrip-sources
-while IFS=$'\t' read -r alias dir; do
-  cp -R "$dir" "$copy/$alias"
-  srcs+=(--src "$alias=$copy/$alias")
+while IFS=$'\t' read -r sub dir; do
+  mkdir -p "$copy/${sub%/*}"
+  cp -R "$dir" "$copy/$sub"
+  srcs+=(--src "$sub=$copy/$sub")
 done < <(roundtrip_sources)
-# The fixture org is a source of its own
-srcs+=(--src "acme=$copy/anfs-dev/packages/dev/tests/fixtures/acme")
+# The fixture org is a source of its own: the organisation acme, its default source
+srcs+=(--src "acme/anfs=$copy/anfs/anfs/packages/dev/tests/fixtures/acme")
 podman rm -f "$box_name" >/dev/null 2>&1 || true
 if $scratch; then
   $H start "$distro" --nested "${srcs[@]}"
@@ -111,16 +112,19 @@ box() {
 }
 
 echo "== install.sh --sources /src (core and stack from the mounted trees)"
-box 'bash /src/core/install.sh --sources /src'
+box 'bash /src/anfs/core/install.sh --sources /src'
 
 # The other mounted trees as sources, the way a person adds one: your list, above core and stack
 echo "== anfs src add: the other /src sources"
 box '
   set -e
   added=""
-  for src in /src/*; do
-    a=$(basename "$src")
-    [ -e ~/.local/share/anfs/sources/"$a" ] && continue
+  for src in /src/*/anfs; do
+    [ -d "$src" ] || continue
+    # an organisation'"'"'s default source, /src/<org>/anfs (anfs: this repo, unless install.sh
+    # linked it); anfs/core and anfs/stack are install.sh'"'"'s
+    a=$(basename "$(dirname "$src")")
+    [ -e ~/.local/share/anfs/sources/"$a"/anfs ] && continue
     anfs src add "$src" "$a"
     added="$added $a"
   done
@@ -130,8 +134,8 @@ box '
 echo "== anfs src list"
 box 'anfs src list'
 
-echo "== ppm install stack/pi, then anfs src install ${installs[*]}"
-box 'ppm install stack/pi' || echo "!! ppm install stack/pi failed"
+echo "== ppm install anfs/pi, then anfs src install ${installs[*]}"
+box 'ppm install anfs/pi' || echo "!! ppm install anfs/pi failed"
 box "anfs src install -y ${installs[*]}" || echo "!! anfs src install failed"
 
 status=0
@@ -146,13 +150,13 @@ check() {
 }
 
 echo "== checks (the default install)"
-check "system: anfs list shows core/system installed"  'anfs list | grep -Eq "^core/system[[:space:]]+installed"'
-check "system: no pmm, qemu or ovm by default"          '! command -v pmm && ! command -v ovm && ! compgen -c qemu-system- | grep -q . && ! ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"core/pmm\" or .package == \"core/qemu\" or .package == \"stack/obsidian\")"'
+check "system: anfs list shows anfs/system installed"  'anfs list | grep -Eq "^anfs/system[[:space:]]+installed"'
+check "system: no pmm, qemu or ovm by default"          '! command -v pmm && ! command -v ovm && ! compgen -c qemu-system- | grep -q . && ! ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"anfs/pmm\" or .package == \"anfs/qemu\" or .package == \"anfs/obsidian\")"'
 
 if [[ " ${installs[*]} " == *" acme "* ]]; then
   echo "== checks"
   check "ppm: acme/hello stowed and runs"            'acme-hello | grep -q "hello from acme"'
-  check "ppm: acme/acme-infra pulled in stack/fnox" 'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"stack/fnox\")"'
+  check "ppm: acme/acme-infra pulled in anfs/fnox" 'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"anfs/fnox\")"'
   check "pcm: whoami is running"                     'pcm ps | grep -q whoami'
   check "pcm: whoami answers on its port"            'curl -fsS localhost:8099 | grep -qi hostname'
   check "pcm: anfs-sources mount set, read via exec" 'pcm exec acme/inspector -- ls /src/acme/packages | grep -qx hello'
@@ -172,7 +176,7 @@ if [[ " ${installs[*]} " == *" lgat "* ]]; then
   echo "== checks (lgat)"
   check "ppm: lgat/lgat installed"                   'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"lgat/lgat\")"'
   check "ppm: ruby from pde, via mise"               'mise which ruby && mise exec -- ruby -e "exit 0"'
-  check "ppm: solana pulled in stack/rust"             'mise which cargo'
+  check "ppm: solana pulled in anfs/rust"             'mise which cargo'
   check "pcm: postgres is running"                   'pcm ps | grep -q postgres'
   check "pcm: postgres accepts connections"          'c=$(podman ps --filter label=io.pcm.name=postgres --format "{{.Names}}" | head -n1); for i in $(seq 30); do podman exec "$c" pg_isready -U postgres && exit 0; sleep 2; done; exit 1'
   check "wsm: lgat's spaces installed"              'wsm path lgat/ >/dev/null'

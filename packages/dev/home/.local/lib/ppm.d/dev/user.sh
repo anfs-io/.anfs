@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# anfs-dev/dev — adds `ppm user`: throwaway users for testing ppm installs from scratch
+# anfs/dev — adds `ppm user`: throwaway users for testing ppm installs from scratch
 # Linked to ~/.local/lib/ppm.d/dev/ and sourced by ppm, so cmd_user() is the command `ppm user`
 
 cli_group user "Throwaway users on this machine, to test installs as someone else"

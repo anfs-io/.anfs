@@ -1,5 +1,5 @@
 ---
-# earlier code, read only: left out of anfs-dev's guard (its guard.except)
+# earlier code, read only: left out of anfs's guard (its guard.except)
 repositories:
   - url: git@github.com:anfs-io/marketplace
   - url: git@github.com:anfs-io/ans

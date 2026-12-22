@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
-# anfs-dev's space.yml as anfsd reads it (agents/02b, 04): the two dispatch rules, their land:
+# anfs's space.yml (~/spaces/anfs) as anfsd reads it (agents/02b, 04): the two dispatch rules, their land:
 # and verify:, the approvals:, the prompt, post_merge: (core's suite after a merge), and (06b)
 # coordinator: claude beside runs that still
 # load no settings file, through `anfsd rules` and `anfsd match` (anfsd's one
 # parser), never a run. The anfsd is built from
-# the runtime beside this checkout (a job's layout: ~/work/<job>/{anfs-dev,runtime}), or $ANFSD;
+# the runtime beside this checkout (a job's layout: ~/work/<job>/{anfs,runtime}), or $ANFSD;
 # skipped when neither is there. claude, anfs-work and anfs are stubs on a PATH of their own:
 # nothing is ever started, they only have to be found.
 # Run: bats packages/dev/tests/space.bats </dev/null
@@ -50,19 +50,19 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$(yq -p json -r '[.[] | .rule + "=" + .status] | join(" ")' <<< "$output")" = "fix-core-report=disabled fix-stack-report=disabled" ]
 }
 
-@test "match: a core report would start a core job; a stack one a stack job; none without a package" {
-  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-20261023-7 --data to=file --data package=core/pcm \
+@test "match: a report from anfs/core would start a core job; from anfs/stack a stack job; none without a source" {
+  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-20261023-7 --data to=file --data source=anfs/core --data package=anfs/pcm \
     --data title="pcm logs" "$SPACE"
   [ "$status" -eq 0 ]
   [ "$(yq -p json -r '.[0].result + " " + .[0].job + " " + (.[0].repos | join(",")) + " " + .[1].result' <<< "$output")" = \
     "submit fix-r-20261023-7 core no match" ]
   [ "$(yq -p json -r '(.[0].land | join(",")) + " / " + (.[0].verify | join(" "))' <<< "$output")" = \
     "merge,install / anfs work run fix-r-20261023-7 core -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
-  [[ "$(yq -p json -r '.[0].prompt' <<< "$output")" == 'A bug report, r-20261023-7, was filed in anfs-dev: "pcm logs" (core/pcm).'* ]]
-  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data package=stack/go "$SPACE"
+  [[ "$(yq -p json -r '.[0].prompt' <<< "$output")" == 'A bug report, r-20261023-7, was filed in anfs: "pcm logs" (anfs/pcm).'* ]]
+  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data source=anfs/stack --data package=anfs/go "$SPACE"
   [ "$(yq -p json -r '.[0].result + " / " + .[1].result + " " + .[1].job' <<< "$output")" = "no match / submit fix-r-1" ]
-  [ "$(yq -p json -r '.[1].verify[-1]' <<< "$output")" = "stack/go" ]
-  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-2 --data to=file "$SPACE"
+  [ "$(yq -p json -r '.[1].verify[-1]' <<< "$output")" = "anfs/go" ]
+  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-2 --data to=file --data package=anfs/pcm "$SPACE"
   [ "$(yq -p json -r '[.[] | .result] | join(" ")' <<< "$output")" = "no match no match" ]
   # nothing written in the temp HOME
   [ ! -e "$T/home/.local/state/anfsd" ]
@@ -70,13 +70,13 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
 
 @test "coordinator: claude (06b), and a dispatched claude still loads no settings file" {
   [ "$(yq -r 'select(.coordinator != null) | .coordinator' "$SPACE")" = claude ]
-  anfsd match --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data package=core/pcm "$SPACE"
+  anfsd match --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data source=anfs/core --data package=anfs/pcm "$SPACE"
   [ "$status" -eq 0 ]
   [[ "$output" == *"command: claude -p "*" --setting-sources= --strict-mcp-config "* ]]
 }
 
 @test "outcomes: the prompt asks for the verdict line and the test runs' last lines" {
-  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data package=core/pcm "$SPACE"
+  anfsd match --json --type report.filed --space tkj76y3nfx --subject r-1 --data to=file --data source=anfs/core --data package=anfs/pcm "$SPACE"
   [ "$status" -eq 0 ]
   p=$(yq -p json -r '.[0].prompt' <<< "$output")
   [[ "$p" == *'`VERDICT: already-fixed: <the commit that fixed it, its sha, and one line>`'* ]]

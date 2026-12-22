@@ -2,12 +2,12 @@
 
 Install this package when you are changing the toolkit itself rather than using it. It adds
 commands for testing installs on machines you can throw away. The git hooks that version
-packages, and `anfs hooks`, are core/anfs's since dev 0.5.0 (core's AGENTS.md, "Git hooks"). `anfs work` (jobs in their own git worktrees) is core/anfs's (anfs-7834: anfsd's
+packages, and `anfs hooks`, are anfs/anfs's since dev 0.5.0 (core's AGENTS.md, "Git hooks"). `anfs work` (jobs in their own git worktrees) is anfs/anfs's (anfs-7834: anfsd's
 dispatch needs it on every host); its docs are core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 ```bash
-anfs src add git@github.com:anfs-io/dev-anfs anfs-dev
-ppm install anfs-dev/dev
+anfs src add git@github.com:anfs-io/.anfs anfs   # org anfs's default source; anfs/core and anfs/stack are its delegated ones
+ppm install anfs/dev
 ```
 
 `ppm container`, `ppm vm` and `ppm user` are ppm commands, extensions in `~/.local/lib/ppm.d/dev/` (one directory link, core's "Linking"). Run any of them for its usage.
@@ -15,7 +15,7 @@ What follows is what each one is for and when to reach for it.
 
 ## Working on the toolkit
 
-Work on the toolkit is done in jobs (`anfs work`, core/anfs), never in the checkouts under
+Work on the toolkit is done in jobs (`anfs work`, anfs/anfs), never in the checkouts under
 `~/.local/share/anfs/sources/`: those are the live install and stay on main. A job's isolation
 variables (`anfs work env`) are what this package's round trips and the harness read:
 `ROUNDTRIP_SRC_ROOT`, `ANFS_WORK_NUMBER` (the boxes' names), `PMM_SOCK_DIR`, `TMPDIR`; and
@@ -24,7 +24,7 @@ core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 The tests of this package: `bats packages/dev/tests/<file>.bats </dev/null`. They run against a
 core checkout: `$ANFS_CORE_DIR`, else the `core` beside this checkout (a job's layout), else the
-installed one.
+installed one (`~/.local/share/anfs/sources/anfs/core`).
 
 ## Three Ways to Test an Install
 
@@ -46,7 +46,7 @@ but it shares your machine, so it proves nothing about a bare one.
 **`ppm container`** is the workhorse. The boxes are ordinary pcm services, this source's
 `containers/anfs-test-debian` and `anfs-test-fedora`. Each has two test users (`owner`, who has
 sudo with a password, and `other`, who has none) and every source repo mounted read-only at
-`/src/<alias>` (pcm's `anfs-sources` mount set), so the box tests your **working tree** — edits
+`/src/<subdir>` (pcm's `anfs-sources` mount set: `/src/anfs/core`, `/src/<org>/anfs`), so the box tests your **working tree** — edits
 show up without committing. The boxes run privileged so podman works inside them, and that is
 declared in their resources with the reason. Snapshots make the expensive part reusable:
 install Homebrew once, `ppm container snapshot debian brew`, and every later
@@ -92,6 +92,6 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 ## Git Hooks
 
 They are core's now: the runner `~/.local/lib/anfs/git-hooks`, wired into a repo by `anfs hooks
-install <repo>` (core/anfs), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
+install <repo>` (anfs/anfs), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
 Upgrading from dev 0.4.0 takes its hooks (`~/.config/git/ppm-hooks`) away; run `anfs hooks
 install <repo>` for each repo that used them, which moves it to the runner.

@@ -1,0 +1,8 @@
+# The organisation anfs's declaration (anfs-t0r8s): this repo, anfs-io/.anfs, is its default source
+# (the key with no /), and the others listed here are its delegated sources (anfs/stack, anfs/core).
+# A machine that lists this repo reads this file through ~/.config/anfs/sources/anfs.yml, a link
+# `anfs src` makes to it; the machine's own ~/.config/anfs/sources.yml stays above it.
+sources:
+  anfs: {url: https://github.com/anfs-io/.anfs}
+  stack: {url: https://github.com/anfs-io/stack}
+  core: {url: https://github.com/anfs-io/system}

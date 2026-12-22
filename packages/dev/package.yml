@@ -2,7 +2,7 @@ version: 0.5.1
 author: rjayroach
 description: For working on the toolkit itself, with test machines
 depends:
-  # builds anfsd (anfs-io/runtime's go/); stack/go
+  # builds anfsd (anfs-io/runtime's go/); anfs/go
   - go
 # ppm's extensions (ppm container, vm, user): one link, ~/.local/lib/ppm.d/dev (core AGENTS.md, "Linking")
 links: [.local/lib/ppm.d/dev/]

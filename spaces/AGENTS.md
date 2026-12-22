@@ -1,13 +1,14 @@
-# The anfs-dev space
+# The anfs space
 
-`~/spaces/anfs-dev`: the space where anfs itself is worked on. Its `space.yml` (this directory's,
-in the anfs-dev source) says what is in it.
+`~/spaces/anfs`: the space where anfs itself is worked on, the root space of the organisation anfs.
+Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what is in it.
 
 - **Clones**: `docs` (the space's docs store: `dsm`, the `dsm` and `chorus` skills), `runtime`,
   `events`, `sdk`, `homebrew-tap`, `infra`, `website`. wsm clones them here and never pulls them.
-- **Sources, linked in** (`source:` entries, anfs-mtsyn): `core`, `stack` and `anfs` (the anfs-dev
-  source, `anfs-io/.anfs`) are links to `~/.local/share/anfs/sources/<alias>`, the clones the
-  installed tools run from (`anfs src ls`). One clone each, two paths: work in either; chorus
+- **Sources, linked in** (`source:` entries, anfs-mtsyn): `core`, `stack` and `anfs` (the sources
+  `anfs/core`, `anfs/stack` and `anfs`, this one, `anfs-io/.anfs`) are links to
+  `~/.local/share/anfs/sources/anfs/<name>` (core, stack, anfs), the clones the installed tools run
+  from (`anfs src ls`). One clone each, two paths: work in either; chorus
   guards both and dsm counts both. Pull with `anfs src update`, push with `anfs src push`. Never
   delete, move or re-clone through a link: `wsm remove` takes the link, never the clone.
 - **Searching into the sources**: `rg` and `find` do not follow links. From the space's root, `rg

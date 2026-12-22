@@ -32,19 +32,19 @@ Homebrew's installer as `agent` and records a snag.
 
 ## Running it on Sapphire
 
-Needs pmm (core/pmm, which brings qemu), about 15 GB free per machine at once (its disk grows to 40G at most) (a loop's machine is
+Needs pmm (anfs/pmm, which brings qemu), about 15 GB free per machine at once (its disk grows to 40G at most) (a loop's machine is
 removed when it passed), and the guest's network (GitHub, Homebrew, Debian's mirrors, npm).
 Never run on a host short of disk; the loops run one after another, one machine at a time (two
 while reinstall reuses onboard's).
 
 ```bash
-# once: anfs-dev at the commit that has lifecycle (a pull: through sapphire-main)
-anfs src update anfs-dev
+# once: anfs at the commit that has lifecycle (a pull: through sapphire-main)
+anfs src update anfs
 # once: the base image, a download of Debian's cloud image and a boot (~5 min)
 pmm image build debian-13
 pmm image ls debian-13                     # built, arm64
 
-cd ~/.local/share/anfs/sources/anfs-dev
+cd ~/.local/share/anfs/sources/anfs/anfs
 out=~/lifecycle-$(date +%Y%m%d-%H%M)
 packages/dev/tests/lifecycle --out "$out" 2>&1 | tee "$out.log"     # all four, ~2-3 h
 ```
@@ -70,7 +70,7 @@ Testing a job's unpushed trees instead of GitHub's main (`install.sh --sources`,
 do; `upgrade` still pulls GitHub):
 
 ```bash
-anfs work run <job> anfs-dev -- packages/dev/tests/lifecycle --local onboard reinstall
+anfs work run <job> anfs -- packages/dev/tests/lifecycle --local onboard reinstall
 ```
 
 ## What a run leaves

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# anfs-dev/dev — adds `ppm vm`: disposable macOS VMs for testing anfs installs on Apple silicon
+# anfs/dev — adds `ppm vm`: disposable macOS VMs for testing anfs installs on Apple silicon
 # Linked to ~/.local/lib/ppm.d/dev/ and sourced by ppm: the `ppm vm` commands are declared below
 #
 # The sibling of `ppm container`, with the same subcommands and the same contract: two test users
 # (owner, an admin with the password 'owner'; other, no admin), and the host's sources mounted
-# read-only at /src/<alias>, so a box tests the working tree. What a VM adds over a container is
+# read-only at /src/<org>/... (the sources dir's layout: /src/anfs/core), so a box tests the working tree. What a VM adds over a container is
 # everything a container cannot reach: login shells (rc files and chsh are real), launchd, and
 # macOS itself, where the most fragile paths live (the Xcode CLT, the Homebrew prefix, casks).
 #
 # The boxes are pmm machines, as the containers are pcm services: target <t> is the machine
-# anfs-test-<t> (anfs-dev's, by bare name), from the image of the same name (tart backend). Every command but
+# anfs-test-<t> (anfs's, by bare name), from the image of the same name (tart backend). Every command but
 # install is pmm's own. This command only adds what is about testing
 # anfs: running install.sh from the mounted sources with its own option, `--sources /src`. A macOS guest gets no nested virtualization, so pcm's podman
 # machine cannot start in it.
@@ -38,7 +38,7 @@ cli_cmd "vm ip" "The box's address" --arg "target"
 
 _vm_pmm() {
   command -v pmm >/dev/null 2>&1 ||
-    { echo "ppm vm needs pmm (ppm install core/anfs)" >&2; exit 1; }
+    { echo "ppm vm needs pmm (ppm install anfs/anfs)" >&2; exit 1; }
 }
 cmd_vm_list()     { _vm_pmm; pmm ps; }
 cmd_vm_build() {
@@ -72,7 +72,7 @@ cmd_vm_ip() {
 # What cli.sh asks for on a tab press: the boxes, from the resources' names
 complete_target() {
   local d
-  for d in "$ANFS_SOURCES_HOME"/*/machines/anfs-test-*/; do
+  for d in "$ANFS_SOURCES_HOME"/*/*/machines/anfs-test-*/; do
     [[ -d "$d" ]] || continue
     d="${d%/}"
     printf '%s\n' "${d##*/anfs-test-}"
@@ -125,7 +125,7 @@ _vm_install() {
 
   if $pushed; then
     pmm shell "$box" -u "$user" -- bash -s <<GUEST
-if [[ -L ~/.local/share/anfs/sources/core ]]; then
+if [[ -L ~/.local/share/anfs/sources/anfs/core ]]; then
   echo "the anfs sources are linked to /src; ppm vm reset $target first"
   exit 1
 fi
@@ -136,14 +136,14 @@ GUEST
   fi
 
   # install.sh's own option links core and the lists' sources from the mounts (never pulled); the
-  # other mounted sources are `anfs src add /src/<alias>` away. A clone from --pushed would stay.
+  # other mounted sources are `anfs src add /src/<org>/anfs <org>` away. A clone from --pushed would stay.
   pmm shell "$box" -u "$user" -- bash -s <<GUEST
 set -euo pipefail
-if [[ -e ~/.local/share/anfs/sources/core && ! -L ~/.local/share/anfs/sources/core ]]; then
-  echo "~/.local/share/anfs/sources/core is a clone (from --pushed); ppm vm reset $target first"
+if [[ -e ~/.local/share/anfs/sources/anfs/core && ! -L ~/.local/share/anfs/sources/anfs/core ]]; then
+  echo "~/.local/share/anfs/sources/anfs/core is a clone (from --pushed); ppm vm reset $target first"
   exit 1
 fi
 $prime
-bash /src/core/install.sh --sources /src ${args[*]-}
+bash /src/anfs/core/install.sh --sources /src ${args[*]-}
 GUEST
 }

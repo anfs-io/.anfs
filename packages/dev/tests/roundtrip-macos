@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# The anfs round trip on macOS, in a tart VM (anfs-dev/dev's `ppm vm`; Apple silicon only):
+# The anfs round trip on macOS, in a tart VM (anfs/dev's `ppm vm`; Apple silicon only):
 #
 #   install.sh --sources /src        on a vanilla macOS: Xcode CLT, Homebrew, then the toolkit,
 #                                    core and stack linked from /src (install.sh's own option)
-#   anfs src add /src/<alias>        the other mounted sources, and acme from anfs-dev's tree
-#   ppm install stack/pi             an agent, so psm has somewhere to put skills
+#   anfs src add /src/<org>/anfs     the other mounted sources, and acme from anfs's tree
+#   ppm install anfs/pi              an agent, so psm has somewhere to put skills
 #   anfs src install acme            the fixture org source, tool by tool (acme/acme-mac adds a cask)
 #   checks                           what Linux can't show: CLT, /opt/homebrew, casks, the bash floor
 #   anfs implode [--all]             and $HOME compared with what it was before install.sh
 #
 # Usage: packages/dev/tests/roundtrip-macos [--all]   (Apple silicon; the box is the pmm
 #        machine anfs-test-macos, from the image of that name, built on first use)
-#   --all  implode with --all; before that, stack/bash makes Homebrew's bash the login shell, and
+#   --all  implode with --all; before that, anfs/bash makes Homebrew's bash the login shell, and
 #          implode --all must refuse until it is changed back (the login-shell guard)
 #
 # pcm cannot run here: a macOS guest has no nested virtualization, so the podman machine pcm would
@@ -20,7 +20,8 @@
 #
 # The VM is recreated from the image's build for every run, with a frozen copy of the source repos
 # from $ROUNDTRIP_SRC_ROOT (a job's directory under `anfs work run`, by default the directory this
-# anfs-dev checkout is in; of core, stack and anfs-dev, the installed source where it has none) mounted read-only at /src/<alias>, and only those
+# anfs checkout is in; of core, stack and anfs, the installed source where it has none) mounted read-only at /src/<subdir> (anfs/core: one tart
+# share per organisation, /src/<org>, as tart's shares are flat), and only those
 # listed as the box's sources.
 #
 # tart allows two macOS guests running at once, on the whole host, and the live install may be
@@ -30,7 +31,7 @@ set -euo pipefail
 
 all=false
 [[ "${1:-}" == "--all" ]] && all=true
-command -v pmm >/dev/null || { echo "needs pmm (ppm install core/pmm)" >&2; exit 1; }
+command -v pmm >/dev/null || { echo "needs pmm (ppm install anfs/pmm)" >&2; exit 1; }
 IMG=anfs-test-macos
 
 # $HOME paths a round trip may leave behind or change: macOS's own per-user state, and what
@@ -58,11 +59,19 @@ trap 'rm -rf "$copy" "$lock"' EXIT
 shares=() aliases=""
 # shellcheck source=/dev/null
 source "$(dirname "${BASH_SOURCE[0]}")/roundtrip-sources"
-while IFS=$'\t' read -r alias dir; do
-  cp -R "$dir" "$copy/$alias"
-  shares+=(--volume "$copy/$alias:/src/$alias:ro")
-  aliases+=" $alias"
+while IFS=$'\t' read -r sub dir; do
+  mkdir -p "$copy/${sub%/*}"
+  cp -R "$dir" "$copy/$sub"
+  aliases+=" $sub"
 done < <(roundtrip_sources)
+# the fixture org acme, its default source, from anfs's tree
+mkdir -p "$copy/acme"
+cp -R "$copy/anfs/anfs/packages/dev/tests/fixtures/acme" "$copy/acme/anfs"
+aliases+=" acme/anfs"
+for org in "$copy"/*/; do
+  org="${org%/}"
+  shares+=(--volume "$org:/src/${org##*/}:ro")
+done
 
 echo "== fresh $IMG, sources:$aliases"
 pmm down "$IMG" >/dev/null 2>&1 || true
@@ -87,24 +96,26 @@ snapshot_home() { box 'cd ~ && find . -mindepth 1 2>/dev/null | LC_ALL=C sort'; 
 before=$(snapshot_home)
 
 echo "== install.sh --sources /src (core and stack from the mounted trees)"
-box 'bash /src/core/install.sh --sources /src' | tail -n 5
+box 'bash /src/anfs/core/install.sh --sources /src' | tail -n 5
 
-# The other mounted trees as sources, the way a person adds one, and acme from anfs-dev's tree
+# The other mounted trees as sources (acme among them), the way a person adds one
 echo "== anfs src add: the other /src sources, acme"
 box '
   set -e
   added=""
-  for a in '"$aliases"'; do
-    [ -e ~/.local/share/anfs/sources/"$a" ] && continue
-    anfs src add "/src/$a" "$a"
+  for s in '"$aliases"'; do
+    # an organisation'"'"'s default source, <org>/anfs (anfs: this repo, unless install.sh linked
+    # it); anfs/core and anfs/stack are install.sh'"'"'s
+    case "$s" in */anfs) a="${s%/anfs}" ;; *) continue ;; esac
+    [ -e ~/.local/share/anfs/sources/"$a"/anfs ] && continue
+    anfs src add "/src/$s" "$a"
     added="$added $a"
   done
-  anfs src add /src/anfs-dev/packages/dev/tests/fixtures/acme acme
-  anfs src update $added acme
+  [ -z "$added" ] || anfs src update $added
 ' | tail -n 5
 
-echo "== ppm install stack/pi, then anfs src install acme"
-box 'ppm install stack/pi' >/dev/null || echo "!! ppm install stack/pi failed"
+echo "== ppm install anfs/pi, then anfs src install acme"
+box 'ppm install anfs/pi' >/dev/null || echo "!! ppm install anfs/pi failed"
 acme_out=$(box 'anfs src install -y acme' 2>&1) || true
 
 status=0
@@ -122,10 +133,10 @@ check "macOS: a tool started under /bin/bash re-execs" 'PATH=/bin:/usr/bin:$HOME
 check "ppm: lib/ppm is one directory link"              '[ -L ~/.local/lib/ppm ]'
 check "macOS: the bootstrap set parses under /bin/bash" 'for f in ~/.local/lib/anfs/bash.sh ~/.local/lib/ppm/core.sh ~/.local/lib/ppm/platform.sh ~/.local/lib/ppm/file.sh ~/.local/lib/ppm/installer.sh; do /bin/bash -n "$f" || exit 1; done'
 check "ppm: acme/hello stowed and runs"               'acme-hello | grep -q "hello from acme"'
-check "ppm: acme/acme-infra pulled in stack/fnox"   'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"stack/fnox\")"'
+check "ppm: acme/acme-infra pulled in anfs/fnox"   'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"anfs/fnox\")"'
 check "ppm: acme/acme-mac installed its cask"         'ppm list --status=installed,outdated --json | yq -p json -e ".[] | select(.package == \"acme/acme-mac\")" && [ -d /Applications/Rectangle.app ]'
 check "cli: help and completion from the declarations" 'anfs help | grep -q "implode \[-y\]" && ppm __complete "" | grep -q "^implode" && ppm completion zsh | grep -q "ppm __complete"'
-check "system: anfs list shows core/system installed"  'anfs list | grep -Eq "^core/system[[:space:]]+installed"'
+check "system: anfs list shows anfs/system installed"  'anfs list | grep -Eq "^anfs/system[[:space:]]+installed"'
 check "system: no pmm, qemu or ovm by default"          '! command -v pmm && ! command -v ovm && ! compgen -c qemu-system- | grep -q .'
 check "psm: acme-hello installed for pi"              'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"acme/acme-hello\")"'
 check "wsm: org and tech installed"                    'wsm path acme/main/org >/dev/null && wsm path acme/main/tech >/dev/null'
@@ -137,7 +148,7 @@ fi
 
 if $all; then
   echo "== login-shell guard: Homebrew's bash as the login shell"
-  box 'ppm install stack/bash' >/dev/null 2>&1 || true
+  box 'ppm install anfs/bash' >/dev/null 2>&1 || true
   if box 'dscl . -read ~ UserShell | grep -q /opt/homebrew/bin/bash'; then
     if box 'anfs implode -y --all' >/dev/null 2>&1; then
       echo "  FAIL  implode --all ran with Homebrew's bash as the login shell"; status=1
@@ -146,7 +157,7 @@ if $all; then
     fi
     box 'sudo -n chsh -s /bin/zsh owner' >/dev/null 2>&1
   else
-    echo "  FAIL  stack/bash did not make Homebrew's bash the login shell"; status=1
+    echo "  FAIL  anfs/bash did not make Homebrew's bash the login shell"; status=1
   fi
   echo "== anfs implode --all"
   box 'anfs implode -y --all' | tail -n 5 || { echo "!! anfs implode --all failed"; status=1; }

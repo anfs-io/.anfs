@@ -3,12 +3,13 @@
 #
 # Frozen copy of ppm/dev's `ppm container`, cut loose from ppm's libs so the anfs refactor cannot
 # break the thing that tests it. It knows nothing about ppm: it mounts host source repos read-only
-# at /src/<alias> and runs commands as a test user. What a test does with those mounts (linking
-# them into a tool's data dir, running install.sh) belongs to the test scripts next to this file.
+# at /src/<subdir> (anfs/core, <org>/anfs: the sources dir's layout) and runs commands as a test
+# user. What a test does with those mounts (linking them into a tool's data dir, running
+# install.sh) belongs to the test scripts next to this file.
 set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# The boxes are this source's pcm resources (anfs-dev's containers/anfs-test-<distro>, found from this
+# The boxes are this source's pcm resources (anfs's containers/anfs-test-<distro>, found from this
 # script's own location), built from the same Containerfile without pcm
 HARNESS_CONTAINERS="$(cd "$HARNESS_DIR/../../../containers" && pwd)"
 HARNESS_IMAGE=localhost/anfs-test
@@ -18,9 +19,9 @@ usage() {
   cat <<EOF
 Usage: harness <command> <distro> [...]
   build <distro> [podman build args]       Build the base image
-  start <distro> [--from SNAPSHOT] [--src alias=path]... [--nested] [-- podman-run-args]
-                                           Start anfs-test-<distro>; sources mounted ro at /src/<alias>
-                                           (default: every git repo under \$HARNESS_SRC_ROOT,
+  start <distro> [--from SNAPSHOT] [--src subdir=path]... [--nested] [-- podman-run-args]
+                                           Start anfs-test-<distro>; sources mounted ro at /src/<subdir>
+                                           (default: every git repo under \$HARNESS_SRC_ROOT, at its subdir,
                                             currently $HARNESS_SRC_ROOT;
                                             --nested: privileged + /dev/fuse so podman runs inside)
   exec <distro> [owner|other] -- cmd...    Run a command as a test user (default owner)
@@ -88,7 +89,7 @@ cmd_start() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --from) from="${2:?--from needs a snapshot name}"; shift ;;
-      --src) srcs+=("${2:?--src needs alias=path}"); shift ;;
+      --src) srcs+=("${2:?--src needs subdir=path}"); shift ;;
       # Rootless podman inside the box (pcm tests): verified with compose on an external network.
       # Debian also needs nftables + aardvark-dns, which are only Recommends of podman.
       --nested) nested=true ;;
@@ -108,9 +109,13 @@ cmd_start() {
   fi
 
   if [[ ${#srcs[@]} -eq 0 ]]; then
-    local dir
+    local dir n
     for dir in "$HARNESS_SRC_ROOT"/*/; do
-      [[ -e "$dir/.git" ]] && srcs+=("$(basename "$dir")=${dir%/}")
+      [[ -e "$dir/.git" ]] || continue
+      # the sources dir's layout: core, stack and anfs are org anfs's; any other an org's default
+      n=$(basename "$dir")
+      case "$n" in core|stack|anfs) n="anfs/$n" ;; *) n="$n/anfs" ;; esac
+      srcs+=("$n=${dir%/}")
     done
   fi
 

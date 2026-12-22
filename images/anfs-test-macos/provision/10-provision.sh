@@ -60,7 +60,7 @@ echo "wrote /etc/gitconfig"
 # tart puts each --dir share under "/Volumes/My Shared Files/<name>", and ppm's source list is
 # whitespace-separated (sources.sh: read -r url name), so a source path can never contain spaces.
 # / is read-only on macOS, so this link cannot be created directly; synthetic.conf is the
-# supported way and takes effect on the next boot. With it the guest sees /src/<alias>, which is
+# supported way and takes effect on the next boot. With it the guest sees /src/<org>/<name>, which is
 # exactly what the containers present.
 if [[ -L /src ]]; then
   echo "/src already links to $(readlink /src)"

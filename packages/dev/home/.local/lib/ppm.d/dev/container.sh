@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# anfs-dev/dev — adds `ppm container`: disposable Linux boxes for testing anfs installs
+# anfs/dev — adds `ppm container`: disposable Linux boxes for testing anfs installs
 # Linked to ~/.local/lib/ppm.d/dev/ and sourced by ppm: the `ppm container` commands are declared below
 #
-# The boxes are pcm services, the containers/anfs-test-<distro> resources (anfs-dev's, by bare name): pcm runs
+# The boxes are pcm services, the containers/anfs-test-<distro> resources (anfs's, by bare name): pcm runs
 # them (privileged, declared, so podman works inside), mounts every anfs source read-only at
-# /src/<alias> (the anfs-sources mount set), and keeps snapshots of them. This command only adds
+# /src/<subdir> (the anfs-sources mount set: /src/anfs/core, /src/<org>/anfs), and keeps snapshots of them. This command only adds
 # what is about testing anfs: running install.sh from the working tree with its own option,
 # `--sources /src` (core and the lists' sources linked from the mounts, never pulled). Everything else is pcm's own command, named here for
 # convenience. They complement VMs rather than replace them: no systemd services, login sessions
@@ -34,7 +34,7 @@ cli_cmd "container remove" "Remove it and its snapshots" --alias rm \
   --opt "-y --yes: Do not ask before deleting" --arg "distro"
 
 _container_pcm() {
-  command -v pcm >/dev/null 2>&1 || { echo "ppm container needs pcm (ppm install core/anfs)" >&2; exit 1; }
+  command -v pcm >/dev/null 2>&1 || { echo "ppm container needs pcm (ppm install anfs/anfs)" >&2; exit 1; }
 }
 cmd_container_list()     { _container_pcm; _container_list; }
 cmd_container_build()    { _container_pcm; _container_distro "$1" && podman build -t "localhost/anfs-test-$1" "${@:2}" "$(pcm path "anfs-test-$1")"; }
@@ -60,7 +60,7 @@ cmd_container_remove()   { _container_pcm; _container_distro "$1" && pcm remove 
 # What cli.sh asks for on a tab press: the boxes, from the resources' names
 complete_distro() {
   local d
-  for d in "$ANFS_SOURCES_HOME"/*/containers/anfs-test-*/; do
+  for d in "$ANFS_SOURCES_HOME"/*/*/containers/anfs-test-*/; do
     [[ -d "$d" ]] || continue
     d="${d%/}"
     printf '%s\n' "${d##*/anfs-test-}"
@@ -106,7 +106,7 @@ _container_install() {
 
   if $pushed; then
     pcm exec "$box" -u "$user" -- bash -c '
-      if [[ -L ~/.local/share/anfs/sources/core ]]; then
+      if [[ -L ~/.local/share/anfs/sources/anfs/core ]]; then
         echo "the anfs sources are linked to the working tree; ppm container reset '"$distro"' first"
         exit 1
       fi
@@ -116,15 +116,15 @@ _container_install() {
   fi
 
   # install.sh's own option links core and the lists' sources from the mounts (never pulled); the
-  # other mounted sources are `anfs src add /src/<alias>` away. A clone from --pushed would stay.
+  # other mounted sources are `anfs src add /src/<org>/anfs <org>` away. A clone from --pushed would stay.
   pcm exec "$box" -u "$user" -- bash -c '
-    if [[ -e ~/.local/share/anfs/sources/core && ! -L ~/.local/share/anfs/sources/core ]]; then
-      echo "~/.local/share/anfs/sources/core is a clone (from --pushed); ppm container reset first"
+    if [[ -e ~/.local/share/anfs/sources/anfs/core && ! -L ~/.local/share/anfs/sources/anfs/core ]]; then
+      echo "~/.local/share/anfs/sources/anfs/core is a clone (from --pushed); ppm container reset first"
       exit 1
     fi
   ' || return 1
 
-  pcm exec "$box" -u "$user" -- bash /src/core/install.sh --sources /src ${args[@]+"${args[@]}"}
+  pcm exec "$box" -u "$user" -- bash /src/anfs/core/install.sh --sources /src ${args[@]+"${args[@]}"}
 }
 
 _container_list() {
