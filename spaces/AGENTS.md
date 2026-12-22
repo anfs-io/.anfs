@@ -16,3 +16,8 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   `-L` they see the clones only.
 - **Work** happens on a branch, in a job's worktrees (`~/work/<job>`): every governed repo's
   default branch is guarded (the `chorus` skill).
+- **What a person uses ships as the command, then its ui** (the person, 2026-12-22): build the
+  feature in the CLI first (the tool's commands, tested), then the ui plugin on top of it, which
+  only calls the CLI through RPC (read and write methods with their grants), never its own logic.
+  The person then tests it end to end in the ui. Most end-user features follow this (psm search
+  and install, anfs-bk802; organising spaces, anfs-veglg).
