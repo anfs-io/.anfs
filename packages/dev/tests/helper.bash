@@ -37,7 +37,7 @@ dev_setup() {
   # the machine's list only: no tool default (ANFS_ORGS_DEFAULT empty), no org declarations
   export ANFS_ORGS_DEFAULT=
   printf 'organizations:\n' > "$HOME/.config/anfs/machine.yml"
-  HOOKS="$DEV/home/.local/bin/anfs-hooks"
+  HOOKS="$DEV/home/.local/bin/anfs-hook"
 }
 
 # A bare repo <name> with one commit on main, cloneable over file://. Prints its URL.

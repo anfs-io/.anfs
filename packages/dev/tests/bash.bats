@@ -11,7 +11,7 @@
     first=$(grep -n 'lib/anfs/\|\$ANFS_LIB/' "$f" | grep 'source ' | head -1)
     [[ "$first" == *bash.sh* ]] || { echo "$f: first lib/anfs source is: $first"; return 1; }
   done
-  # anfs-hooks and the two hooks (anfs-work is core/anfs's: anfs-7834)
+  # anfs-hook and the two hooks (anfs-work is core/anfs's: anfs-7834)
   (( n >= 3 ))
 }
 

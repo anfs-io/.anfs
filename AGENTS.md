@@ -9,7 +9,7 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 
 ## Layout
 
-- `packages/dev/` — `ppm container`, `ppm vm`, `ppm user` (the git hooks and `anfs hooks` are core's
+- `packages/dev/` — `ppm container`, `ppm vm`, `ppm user` (the git hooks and `anfs hook` are core's
   since dev 0.5.0: core AGENTS.md, "Git hooks") (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
   linked as one directory, `~/.local/lib/ppm.d/dev`: core's AGENTS.md, "Linking"). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
@@ -29,7 +29,7 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 ## Git Hooks
 
 The git hooks are core's since anfs-s1gc3 (core AGENTS.md, "Git hooks"): a runner,
-`~/.local/lib/anfs/git-hooks`, that a repo points its own `core.hooksPath` at (`anfs hooks
+`~/.local/lib/anfs/git-hooks`, that a repo points its own `core.hooksPath` at (`anfs hook
 install <repo>`, anfs/anfs), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
 What this package's hooks did is there now:
 
@@ -42,7 +42,7 @@ What this package's hooks did is there now:
   stack and your own repo, if you want them bumped).
 
 dev 0.5.0 ships no hooks. A repo still on the old `~/.config/git/ppm-hooks` is moved to the runner
-by `anfs hooks install <repo>` (and by `anfs work new` for a job's worktrees).
+by `anfs hook install <repo>` (and by `anfs work new` for a job's worktrees).
 
 ## The Round Trips and the Test Boxes
 

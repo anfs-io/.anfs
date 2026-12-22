@@ -2,7 +2,7 @@
 
 Install this package when you are changing the toolkit itself rather than using it. It adds
 commands for testing installs on machines you can throw away. The git hooks that version
-packages, and `anfs hooks`, are anfs/anfs's since dev 0.5.0 (core's AGENTS.md, "Git hooks"). `anfs work` (jobs in their own git worktrees) is anfs/anfs's (anfs-7834: anfsd's
+packages, and `anfs hook`, are anfs/anfs's since dev 0.5.0 (core's AGENTS.md, "Git hooks"). `anfs work` (jobs in their own git worktrees) is anfs/anfs's (anfs-7834: anfsd's
 dispatch needs it on every host); its docs are core's `packages/anfs/README.md`, "Jobs: anfs work".
 
 ```bash
@@ -91,7 +91,7 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 
 ## Git Hooks
 
-They are core's now: the runner `~/.local/lib/anfs/git-hooks`, wired into a repo by `anfs hooks
+They are core's now: the runner `~/.local/lib/anfs/git-hooks`, wired into a repo by `anfs hook
 install <repo>` (anfs/anfs), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
-Upgrading from dev 0.4.0 takes its hooks (`~/.config/git/ppm-hooks`) away; run `anfs hooks
+Upgrading from dev 0.4.0 takes its hooks (`~/.config/git/ppm-hooks`) away; run `anfs hook
 install <repo>` for each repo that used them, which moves it to the runner.

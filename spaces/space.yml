@@ -41,7 +41,7 @@ skills:
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
-# greps BACKLOG.md. `anfs agents match --type report.filed --space anfs --subject r-1 --data
+# greps BACKLOG.md. `anfs agent match --type report.filed --space anfs --subject r-1 --data
 # to=file --data source=anfs/kernel --data package=anfs/pcm` shows what a report would start, starting nothing.
 #
 # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
