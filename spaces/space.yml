@@ -39,9 +39,9 @@ skills:
     skills:
       - ponytail-audit
 
-# Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report filed into this space
+# Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report created in this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
-# greps BACKLOG.md. `anfs agent match --type report.filed --space anfs --subject r-1 --data
+# greps BACKLOG.md. `anfs agent match --type report.created --space anfs --subject r-1 --data
 # to=file --data source=anfs/kernel --data package=anfs/pcm` shows what a report would start, starting nothing.
 #
 # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
@@ -61,7 +61,7 @@ guard:
 
 # The interactive coordinator (agents/06): the first Claude Code session started at this space's
 # root (`wsm cd anfs`) holds the space's coordinator role and is woken by its events, the
-# default wake set (reports filed, runs that end or wait on the person, unhandled work, approvals
+# default wake set (reports created, runs that end or wait on the person, unhandled work, approvals
 # requested); other sessions in the space name it, and take over when it is gone. The hooks are
 # in the user scope, ~/.claude/settings.json, the same for every space (anfs/wsm's install writes
 # them; anything else there stays); `wsm install` records this space's policy.
@@ -76,16 +76,16 @@ agents:
 # A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
 # data (source: anfs/kernel, anfs/extensions), which tells the kernel's reports from the extensions'
 dispatch:
-  - {name: fix-core-report, on: {type: report.filed, data: {to: file, source: anfs/kernel}},
+  - {name: fix-core-report, on: {type: report.created, data: {to: file, source: anfs/kernel}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]},
-     prompt_file: prompts/report-filed.md, timeout: 2h,
+     prompt_file: prompts/report-created.md, timeout: 2h,
      land: [merge, install],
      # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
      # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
      verify: [anfs, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
-  - {name: fix-stack-report, on: {type: report.filed, data: {to: file, source: anfs/extensions}},
+  - {name: fix-stack-report, on: {type: report.created, data: {to: file, source: anfs/extensions}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]},
-     prompt_file: prompts/report-filed.md, timeout: 2h,
+     prompt_file: prompts/report-created.md, timeout: 2h,
      land: [merge, install],
      # the reported package's suite (stack has one per package); the package is an argument, never shell text
      verify: [anfs, work, run, "{{job}}", extensions, --, sh, -c,

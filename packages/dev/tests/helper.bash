@@ -34,8 +34,8 @@ dev_setup() {
   SOURCES="$HOME/.local/share/anfs/sources"
   mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$HOME/.config/anfs" "$SOURCES" "$T/bare" "$T/seed"
   ln -s "$CORE/distro/lib/anfs" "$HOME/.local/lib/anfs"
-  # the machine's list only: no tool default (ANFS_ORGS_DEFAULT empty), no org declarations
-  export ANFS_ORGS_DEFAULT=
+  # the machine's list only: no tool default (ANFS_MACHINE_DEFAULT empty), no org declarations
+  export ANFS_MACHINE_DEFAULT=
   printf 'organizations:\n' > "$HOME/.config/anfs/machine.yml"
   HOOKS="$DEV/home/.local/bin/anfs-hook"
 }
