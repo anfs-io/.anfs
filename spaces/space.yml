@@ -92,13 +92,13 @@ dispatch:
               'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
               sh, "{{data.package}}"]}
 
-# The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time core's main
-# moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs core's
+# The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
+# moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs its
 # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
 # takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
 # CPU and latency budgets out (load-sensitive in the background). A failure files a report against
 # the first failing file's package, which fix-core-report picks up; the same tests failing again on
-# a later commit add a note to it. stack has no full-suite runner yet: not here. The key is the
-# source as anfsd names it: still core, until anfsd reads source.updated's anfs/kernel.
+# a later commit add a note to it. The extensions have no full-suite runner yet: not here. The
+# key is the source's id, as source.updated names it.
 post_merge:
-  core: [packages/anfs/tests/all, --slow, --rerun, --no-timing]
+  anfs/kernel: [packages/anfs/tests/all, --slow, --rerun, --no-timing]
