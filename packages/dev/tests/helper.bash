@@ -36,7 +36,7 @@ dev_setup() {
   ln -s "$CORE/distro/lib/anfs" "$HOME/.local/lib/anfs"
   # the machine's list only: no tool default (ANFS_ORGS_DEFAULT empty), no org declarations
   export ANFS_ORGS_DEFAULT=
-  printf 'organizations:\n' > "$HOME/.config/anfs/organizations.yml"
+  printf 'organizations:\n' > "$HOME/.config/anfs/machine.yml"
   HOOKS="$DEV/home/.local/bin/anfs-hooks"
 }
 
@@ -52,13 +52,13 @@ mkbare() {
 }
 
 # An organisation <org> and its default source <org>/anfs, a bare repo cloned at sources/<org>/anfs
-# and its URL the source's origin in the machine's organizations.yml. Prints the clone's path.
+# and its URL the source's origin in machine.yml. Prints the clone's path.
 mksource() {
   local org="$1" url
   url=$(mkbare "$org")
   mkdir -p "$SOURCES/$org"
   git clone -q "$url" "$SOURCES/$org/anfs"
-  printf '  %s: {sources: {anfs: {origin: "%s"}}}\n' "$org" "$url" >> "$HOME/.config/anfs/organizations.yml"
+  printf '  %s: {sources: {anfs: {origin: "%s"}}}\n' "$org" "$url" >> "$HOME/.config/anfs/machine.yml"
   printf '%s\n' "$SOURCES/$org/anfs"
 }
 
@@ -68,7 +68,7 @@ mklocal() {
   mkdir -p "$dir" "$SOURCES/$org"
   git init -q -b main "$dir"
   ln -s "$dir" "$SOURCES/$org/anfs"
-  printf '  %s: {sources: {anfs: {origin: "%s"}}}\n' "$org" "$dir" >> "$HOME/.config/anfs/organizations.yml"
+  printf '  %s: {sources: {anfs: {origin: "%s"}}}\n' "$org" "$dir" >> "$HOME/.config/anfs/machine.yml"
 }
 
 # commit <dir> [file]: one more commit in a worktree or clone

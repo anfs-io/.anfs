@@ -179,8 +179,8 @@ checks() {
     'n=$(ppm list --status=gone --json | yq -p json "length"); [ "$n" = 0 ] || { ppm list --status=gone; exit 1; }'
   step "$loop" "check: nothing outdated" "$T_CHECK" "$m" \
     'n=$(ppm list --status=outdated --json | yq -p json "length"); [ "$n" = 0 ] || { ppm list --status=outdated; exit 1; }'
-  step "$loop" "check: organizations.yml has lcuser, no user.yml or system.yml" "$T_CHECK" "$m" \
-    'cat ~/.config/anfs/organizations.yml; yq -e ".organizations.lcuser" ~/.config/anfs/organizations.yml >/dev/null || exit 1
+  step "$loop" "check: machine.yml has lcuser, no user.yml or system.yml" "$T_CHECK" "$m" \
+    'cat ~/.config/anfs/machine.yml; yq -e ".organizations.lcuser" ~/.config/anfs/machine.yml >/dev/null || exit 1
     f=$(ls -d ~/.config/anfs/user.yml ~/.config/anfs/system.yml 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
   step "$loop" "check: organizations/lcuser.yml, anfs.env link to lcuser/anfs" "$T_CHECK" "$m" \
     'r=0; for f in organizations/lcuser.yml anfs.env; do l=$(readlink ~/.config/anfs/$f); echo "$f -> $l"; case "$l" in */sources/lcuser/anfs/*) ;; *) r=1 ;; esac; done; exit $r'
@@ -343,7 +343,7 @@ loop_upgrade() {
     for d in ~/.local/share/anfs/sources/*/; do echo "== $d"; git -C "$d" pull --ff-only || r=1; done
     exit $r'
   # the pulled core is the organisations': the old lists and checkouts move onto them once
-  # (user.yml to organizations.yml, sources/core to sources/anfs/kernel, sources/lcuser to
+  # (user.yml to machine.yml, sources/core to sources/anfs/kernel, sources/lcuser to
   # sources/lcuser/anfs, the links following)
   step upgrade "upgrade: anfs organization migrate" "$T_STEP" "$m" 'anfs organization migrate'
   step upgrade "upgrade: install.sh --skip-deps --no-shell --repo" "$T_INSTALL" "$m" \
