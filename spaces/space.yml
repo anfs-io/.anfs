@@ -38,6 +38,15 @@ skills:
   - repo: DietrichGebert/ponytail
     skills:
       - ponytail-audit
+  # security audits of a branch (anfs-ccw7p): Cloudflare's, in diff mode against a THREAT-MODEL.md
+  # (MIT; node .cjs scripts, no deps; its diff reviewer is read-only, no shell; OSV fetch only
+  # with approval); Trail of Bits' footgun and dangerous-defaults review (CC-BY-SA-4.0; md only)
+  - repo: cloudflare/security-audit-skill
+    skills:
+      - security-audit
+  - repo: trailofbits/skills
+    skills:
+      - sharp-edges
 
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report created in this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
