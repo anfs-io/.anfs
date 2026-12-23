@@ -100,8 +100,7 @@ agents:
         level: block
         except:
           - events
-          - anfs/orig/marketplace
-          - anfs/orig/ans
+          - anfs/marketing/ans
 # dispatch: stays (not rules:, wake:) while this machine's anfsd is older than v0.9.0, which
 # alone reads rules: (anfs-jk4ju); wsm validate warns of it until then
 # A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
