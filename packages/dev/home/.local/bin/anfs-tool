@@ -4,7 +4,8 @@
 # Run as `anfs tool ...`: anfs runs anfs-<name> from ~/.local/bin for a command it does not
 # declare itself. A builder's command (anfs-x11ls): a consumer's machine has no anfs/dev. The
 # work is core's lib/anfs/tool.sh (new: the template beside it; check: the standard's mechanical
-# rules, the anfs-tool skill has the rest).
+# rules, the anfs-tool skill has the rest; bench: lib/anfs/bench.sh, the benchmark set a release
+# measures, run by hand).
 set -euo pipefail
 # lib/anfs: ANFS_LIB when set, else the installed anfs's: <prefix>/lib/anfs beside the anfs on PATH,
 # <prefix>/bin/anfs, its links followed until one has it (core AGENTS.md, "Where the library is")
@@ -39,10 +40,13 @@ anfs_gitsrc_env
 [[ -f "$ANFS_LIB_DIR/tool.sh" ]] || { echo "anfs tool: $ANFS_LIB_DIR has no tool.sh: upgrade anfs" >&2; exit 69; }
 # shellcheck source=/dev/null
 source "$ANFS_LIB_DIR/tool.sh"
+# bench (anfs-vez6n): an older core has none, and only bench says so
+# shellcheck source=/dev/null
+[[ ! -f "$ANFS_LIB_DIR/bench.sh" ]] || source "$ANFS_LIB_DIR/bench.sh"
 
 CLI_TOOL="anfs tool"
-CLI_DESCRIPTION="tools: write a new one to the standard, and check tools against it"
-CLI_COMMON="new check"
+CLI_DESCRIPTION="tools: write a new one to the standard, check and bench them"
+CLI_COMMON="new check bench"
 cli_cmd new "Write a new tool: a package that installs and passes its tests
 
 Write a new tool into a source's packages/<name>/ (the package
@@ -69,9 +73,28 @@ widths, the bare help's time, an unknown command, --json, a list in
   --arg "package...: A package (a name, <org>/<name>, or its directory)" \
   --example "anfs tool check ppm" --example "anfs tool check --status=fail anfs/pcm anfs/tsm" \
   --table "CHECK:check STATUS:status DETAIL:detail :package :rule" --grant read
+cli_cmd bench "Time the benchmark set, compared with the last release's
+
+Time packages' benchmarks here, as a release's gate does (vrm gate):
+each tool's -h, and what a package's bench/run times with the tools'
+own --time on fixtures of known size (dsm's stores of 1k-20k items,
+wsm's spaces), the best of --runs. Each row beside the last release's
+of this machine's kind (vrm perf): over +20% warn, over +100% fail.
+Nothing is written but the fixtures, kept for the next run. No
+package: the kernel's (minutes). Exit 1 on a fail." \
+  --arg "[package...]: A package (a name, <org>/<name>, its directory), or a source's directory" \
+  --opt "-r --runs n: Runs of each, the best kept (default 3)" \
+  --opt "--sizes list: The fixtures' sizes, for a quick run (\"1000\")" \
+  --opt "--release name: The release whose history to compare with (default anfs)" \
+  --example "anfs tool bench dsm --sizes 1000" --example "anfs tool bench ~/work/fix-kernel" \
+  --table "BENCHMARK:benchmark SIZE:size MS:ms LAST:last CHANGE:change STATUS:status" --grant read
 cli_standard
 
 cmd_new() { anfs_tool_new "$@"; }
 cmd_check() { anfs_tool_check "$@"; }
+cmd_bench() {
+  declare -F anfs_tool_bench >/dev/null || anfs_fail_next 69 "anfs upgrade" "$ANFS_LIB_DIR has no bench.sh: upgrade anfs"
+  anfs_tool_bench "$@"
+}
 
 cli_dispatch "$@"
