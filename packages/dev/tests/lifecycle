@@ -26,7 +26,7 @@
 #                under $TMPDIR)
 #
 # Prints a table, a row per step with its time and a TOTAL per loop, then the snags: one line
-# each, to file (chorus new item). Exit 0 when every loop passed. Needs pmm and the debian-13
+# each, to file (dsm new item). Exit 0 when every loop passed. Needs pmm and the debian-13
 # image (pmm image build debian-13), git, tar; the guest needs the network (GitHub, Homebrew, apt).
 # Guest scripts are single-quoted on purpose: they expand in the guest. Under pipefail (here and
 # in every guest step) an early-exit reader (grep -q, grep -m, head) is never fed by a pipe: its

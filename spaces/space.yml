@@ -1,5 +1,5 @@
 id: tkj76y3nfx
-# docs is the space's docs store (chorus's items and documents, anfs-49apq: stores: below);
+# docs is the space's docs store (dsm's items and documents, anfs-49apq: stores: below);
 # runtime is in its tree, guarded; events is read by its reports, never guarded (guard.except).
 # anfs/kernel, anfs/extensions and anfs/anfs (this repo, anfs-io/.anfs, the organisation's default
 # source, given as anfs) are anfs sources: their clones stay at ~/.local/share/anfs/sources/anfs/

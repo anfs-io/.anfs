@@ -37,7 +37,7 @@ lc_slug() {
   printf '%s' "${s%-}"
 }
 
-# lc_snag <loop> <text>: one line to file (chorus new item --kind bug), deduplicated
+# lc_snag <loop> <text>: one line to file (dsm new item --kind bug), deduplicated
 lc_snag() {
   local line="- [$1] $2"
   grep -qxF -- "$line" "$LC_OUT/snags.txt" 2>/dev/null || printf '%s\n' "$line" >> "$LC_OUT/snags.txt"

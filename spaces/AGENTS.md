@@ -3,13 +3,13 @@
 `~/spaces/anfs`: the space where anfs itself is worked on, the root space of the organisation anfs.
 Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what is in it.
 
-- **Clones**: `docs` (the space's docs store: `dsm`, the `dsm` and `chorus` skills), `runtime`,
+- **Clones**: `docs` (the space's docs store: `dsm`, the `dsm` and `agm` skills), `runtime`,
   `events`, `sdk`, `homebrew-tap`, `infra`, `website`. wsm clones them here and never pulls them.
 - **Sources, linked in** (`source:` entries, anfs-mtsyn): `kernel`, `extensions` and `anfs` (the
   sources `anfs/kernel`, `anfs/extensions` and `anfs/anfs`, this one, `anfs-io/.anfs`) are links to
   `~/.local/share/anfs/sources/anfs/<label>`, the clones the installed tools run from
-  (`anfs source ls`). One clone each, two paths: work in either; chorus
-  guards both and dsm counts both. Pull with `anfs source update`, push with `anfs source push`. Never
+  (`anfs source ls`). One clone each, two paths: work in either; agm's
+  guard covers both and dsm counts both. Pull with `anfs source update`, push with `anfs source push`. Never
   delete, move or re-clone through a link: `wsm remove` takes the link, never the clone.
 - **Searching into the sources**: `rg` and `find` do not follow links. From the space's root, `rg
   -L <pattern>` and `find -L . -name ...` search into `kernel`, `extensions` and `anfs` too; without
@@ -17,8 +17,8 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
 - **The words**: use the glossaries' terms, never a word they avoid: consumers' in
   `kernel/docs/concepts/glossary.md`, builders' in `docs/GLOSSARY.md` (each term in one). A new or
   changed term goes through the `domain-modeling` skill, settled by the person.
-- **Work** happens on a branch, in a job's worktrees (`~/work/<job>`): every governed repo's
-  default branch is guarded (the `chorus` skill).
+- **Work** happens on a branch, in a job's worktrees (`~/work/<job>`): every repository's
+  default branch is guarded (agm's guard: the `agm` skill).
 - **What a person uses ships as the command, then its ui** (the person, 2026-12-22): build the
   feature in the CLI first (the tool's commands, tested), then the ui plugin on top of it, which
   only calls the CLI through RPC (read and write methods with their grants), never its own logic.
