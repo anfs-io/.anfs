@@ -102,16 +102,16 @@ agents:
         # ans is in its space.yml; anfs-r43pk)
         except:
           - events
-# dispatch: stays (not rules:, wake:) while this machine's anfsd is older than v0.9.0, which
-# alone reads rules: (anfs-jk4ju); wsm validate warns of it until then
+# Off (the person, 2026-12-24, anfs-3x19l): anfsd is the bus; a report wakes the coordinator, who
+# fixes it with the tools. These two rules are the first build's way, kept off until they go.
 # A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
 # data (source: anfs/kernel, anfs/extensions), which tells the kernel's reports from the extensions'
 rules:
-  - {name: fix-core-report, on: {type: report.created, data: {to: file, source: anfs/kernel}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
+  - {name: fix-core-report, enabled: false, on: {type: report.created, data: {to: file, source: anfs/kernel}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
     # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
     # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
     verify: [agm, work, run, "{{job}}", kernel, --, packages/core/tests/all, --changed, main, --rerun, --no-timing]}
-  - {name: fix-stack-report, on: {type: report.created, data: {to: file, source: anfs/extensions}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
+  - {name: fix-stack-report, enabled: false, on: {type: report.created, data: {to: file, source: anfs/extensions}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
     # the reported package's suite (stack has one per package); the package is an argument, never shell text
     verify: [agm, work, run, "{{job}}", extensions, --, sh, -c, 'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"', sh, "{{data.package}}"]}
 # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
