@@ -36,7 +36,7 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$(yq -p json -r '[.[] | .rule + "=" + .status] | join(" ")' <<< "$output")" = "fix-core-report=ok fix-stack-report=ok" ]
   [ "$(yq -p json -r '[.[] | .space_id + " " + .as + " " + .harness + " " + .job] | unique | .[]' <<< "$output")" = "tkj76y3nfx maintainer claude fix-{{subject}}" ]
   [ "$(yq -p json -r '[.[] | (.land | join(","))] | unique | .[]' <<< "$output")" = "merge,install" ]
-  [ "$(yq -p json -r '.[0].verify | join(" ")' <<< "$output")" = "agm work run {{job}} kernel -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
+  [ "$(yq -p json -r '.[0].verify | join(" ")' <<< "$output")" = "agm work run {{job}} kernel -- packages/core/tests/all --changed main --rerun --no-timing" ]
   [[ "$(yq -p json -r '.[1].verify | join(" ")' <<< "$output")" == "agm work run {{job}} extensions -- sh -c "*' sh {{data.package}}' ]]
   [ "$(yq -p json -r '[.[] | .approvals + " " + .approvals_error] | unique | .[]' <<< "$output")" = "merge=person,install=person,push=person " ]
 }
@@ -57,7 +57,7 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$(yq -p json -r '.[0].result + " " + .[0].job + " " + (.[0].repos | join(",")) + " " + .[1].result' <<< "$output")" = \
     "submit fix-r-20261023-7 kernel no match" ]
   [ "$(yq -p json -r '(.[0].land | join(",")) + " / " + (.[0].verify | join(" "))' <<< "$output")" = \
-    "merge,install / agm work run fix-r-20261023-7 kernel -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
+    "merge,install / agm work run fix-r-20261023-7 kernel -- packages/core/tests/all --changed main --rerun --no-timing" ]
   [[ "$(yq -p json -r '.[0].prompt' <<< "$output")" == 'A bug report, r-20261023-7, was created in anfs: "pcm logs" (anfs/pcm).'* ]]
   anfsd match --json --type report.created --space tkj76y3nfx --subject r-1 --data to=file --data source=anfs/extensions --data package=anfs/go "$SPACE"
   [ "$(yq -p json -r '.[0].result + " / " + .[1].result + " " + .[1].job' <<< "$output")" = "no match / submit fix-r-1" ]
@@ -87,6 +87,6 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   anfsd rules --json "$SPACE"
   [ "$status" -eq 0 ]
   [ "$(yq -p json -r '[.[] | .post_merge_error] | unique | join(",")' <<< "$output")" = "" ]
-  [ "$(yq -p json -r '.[0].post_merge.core | join(" ")' <<< "$output")" = "packages/anfs/tests/all --slow --rerun --no-timing" ]
+  [ "$(yq -p json -r '.[0].post_merge.core | join(" ")' <<< "$output")" = "packages/core/tests/all --slow --rerun --no-timing" ]
   [ "$(yq -p json -r '.[0].post_merge | keys | join(",")' <<< "$output")" = "core" ]
 }

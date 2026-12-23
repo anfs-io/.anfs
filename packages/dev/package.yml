@@ -5,7 +5,7 @@ description: "For building the toolkit: anfs tool, callback and hook; test machi
 # and a consumer never does, so a consumer's anfs -h stays short. Each command is an anfs-<name>
 # in ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"): anfs tool
 # (new, check: core's lib/anfs/tool.sh), anfs callback list (core's callbacks.sh), anfs hook
-# (core's git hook runner wired into repos; the runner's pieces stay anfs/anfs's).
+# (core's git hook runner wired into repos; the runner's pieces stay anfs/core's).
 depends:
   # builds anfsd (anfs-io/runtime's go/); anfs/go
   - go
@@ -20,4 +20,4 @@ brew:
 links: [.local/lib/ppm.d/dev/]
 meta:
   # its layer (anfs-k61py; ppm validate checks it against what it depends on)
-  layer: anfs-extensions
+  layer: agents-extensions

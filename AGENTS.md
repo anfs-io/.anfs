@@ -35,11 +35,11 @@ install <repo>`, this source's anfs/dev), and each package's piece, `~/.local/li
 What this package's hooks did is there now:
 
 - the manifests (`ANFS_META_KINDS`, core's `lib/anfs/meta.sh`, was `META_KINDS` in
-  `lib/package-meta.sh`), the bands and the layering check: anfs/anfs's pre-commit piece;
+  `lib/package-meta.sh`), the bands and the layering check: anfs/core's pre-commit piece;
 - the lockstep bump (a release's `X.Y.0-dev.N`): anfs/vrm's pre-push piece, `vrm bump`, in a repo
   a release resource names as a part (core's `releases/anfs/release.yml`: events, runtime, core),
   replacing the root `release.yml`;
-- patch bumps: anfs/anfs's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
+- patch bumps: anfs/core's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
   stack and your own repo, if you want them bumped).
 
 dev 0.5.0 ships no hooks. A repo still on the old `~/.config/git/ppm-hooks` is moved to the runner

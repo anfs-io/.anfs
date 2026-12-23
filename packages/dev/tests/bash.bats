@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # The dev package's entry points keep to the bash floor (core's lib/anfs/bash.sh) as core's own do
-# (core: packages/anfs/tests/bash.bats): each sources bash.sh before anything else of lib/anfs.
+# (core: packages/core/tests/bash.bats): each sources bash.sh before anything else of lib/anfs.
 # Run: bats packages/dev/tests </dev/null
 
 @test "every entry point sources the floor before anything else of lib/anfs" {

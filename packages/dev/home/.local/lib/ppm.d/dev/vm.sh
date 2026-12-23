@@ -38,7 +38,7 @@ cli_cmd "vm ip" "The box's address" --arg "target"
 
 _vm_pmm() {
   command -v pmm >/dev/null 2>&1 ||
-    { echo "ppm vm needs pmm (ppm install anfs/anfs)" >&2; exit 1; }
+    { echo "ppm vm needs pmm (ppm install anfs/pmm)" >&2; exit 1; }
 }
 cmd_vm_list()     { _vm_pmm; pmm ps; }
 cmd_vm_build() {

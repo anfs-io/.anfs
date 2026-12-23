@@ -109,7 +109,7 @@ rules:
   - {name: fix-core-report, on: {type: report.created, data: {to: file, source: anfs/kernel}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
     # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
     # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
-    verify: [agm, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
+    verify: [agm, work, run, "{{job}}", kernel, --, packages/core/tests/all, --changed, main, --rerun, --no-timing]}
   - {name: fix-stack-report, on: {type: report.created, data: {to: file, source: anfs/extensions}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
     # the reported package's suite (stack has one per package); the package is an argument, never shell text
     verify: [agm, work, run, "{{job}}", extensions, --, sh, -c, 'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"', sh, "{{data.package}}"]}
@@ -122,4 +122,4 @@ rules:
 # a later commit add a note to it. The extensions have no full-suite runner yet: not here. The
 # key is the source's id, as source.updated names it.
 post_merge:
-  anfs/kernel: [packages/anfs/tests/all, --slow, --rerun, --no-timing]
+  anfs/kernel: [packages/core/tests/all, --slow, --rerun, --no-timing]

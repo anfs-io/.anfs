@@ -102,6 +102,6 @@ headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs)
 ## Git Hooks
 
 They are core's now: the runner `~/.local/lib/anfs/git-hooks`, wired into a repo by `anfs hook
-install <repo>` (anfs/anfs), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
+install <repo>` (anfs/dev), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
 Upgrading from dev 0.4.0 takes its hooks (`~/.config/git/ppm-hooks`) away; run `anfs hook
 install <repo>` for each repo that used them, which moves it to the runner.

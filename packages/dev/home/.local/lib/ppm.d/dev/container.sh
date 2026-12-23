@@ -34,7 +34,7 @@ cli_cmd "container remove" "Remove it and its snapshots" --alias rm \
   --opt "-y --yes: Do not ask before deleting" --arg "distro"
 
 _container_pcm() {
-  command -v pcm >/dev/null 2>&1 || { echo "ppm container needs pcm (ppm install anfs/anfs)" >&2; exit 1; }
+  command -v pcm >/dev/null 2>&1 || { echo "ppm container needs pcm (ppm install anfs/pcm)" >&2; exit 1; }
 }
 cmd_container_list()     { _container_pcm; _container_list; }
 cmd_container_build()    { _container_pcm; _container_distro "$1" && podman build -t "localhost/anfs-test-$1" "${@:2}" "$(pcm path "anfs-test-$1")"; }

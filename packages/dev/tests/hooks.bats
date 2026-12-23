@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# core's git hook runner (lib/anfs/git-hooks), anfs/anfs's pieces (lib/anfs.d/anfs/hooks:
+# core's git hook runner (lib/anfs/git-hooks), anfs/core's pieces (lib/anfs.d/anfs/hooks:
 # pre-commit's manifests, bands and layering; pre-push's patch bumps, asked for) and anfs hook
 # (this package's home/.local/bin/anfs-hook: wiring a repo's own core.hooksPath). Local repos and bare remotes
 # in a temp HOME with the XDG variables inside it; no network.
@@ -25,7 +25,7 @@ setup() {
   SOURCES="$HOME/.local/share/anfs/sources"
   mkdir -p "$HOME/.local/lib/anfs.d" "$HOME/.local/bin" "$HOME/.config/anfs" "$SOURCES"
   export ANFS_LIB="$(cd "$CORE/distro/lib/anfs" && pwd)"
-  ln -s "$CORE/packages/anfs/home/.local/lib/anfs.d/anfs" "$HOME/.local/lib/anfs.d/anfs"
+  ln -s "$CORE/packages/core/home/.local/lib/anfs.d/anfs" "$HOME/.local/lib/anfs.d/anfs"
   printf 'organizations: {}\n' > "$HOME/.config/anfs/machine.yml"
   HOOKS="$(cd "$BATS_TEST_DIRNAME/../home/.local/bin" && pwd -P)/anfs-hook"
   RUNNER="$ANFS_LIB/git-hooks"

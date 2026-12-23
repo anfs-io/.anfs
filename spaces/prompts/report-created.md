@@ -5,7 +5,7 @@ work run {{job}} ...` with a temp HOME and every `XDG_*` path (and any other sta
 nothing (the verdict below says why). Otherwise fix it with a test, run that test file, then the package's suite once, and
 commit on the job's branch with {{subject}} in the message. End with a summary: the cause, the
 commits, every test run with how long it took (a suite's last line quoted verbatim: for core's
-`packages/anfs/tests/all`, `N passed, N failed, N files, J at a time, Ns`), and what the person
+`packages/core/tests/all`, `N passed, N failed, N files, J at a time, Ns`), and what the person
 should look at. You do not merge, install or close: anfsd runs the rule's check in your job, then
 asks the person to approve the merge and the install in `anfs inbox`, performs them, and closes
 {{subject}} itself.
