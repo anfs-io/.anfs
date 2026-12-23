@@ -115,13 +115,13 @@ dispatch:
      land: [merge, install],
      # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
      # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
-     verify: [anfs, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
+     verify: [agm, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
   - {name: fix-stack-report, on: {type: report.created, data: {to: file, source: anfs/extensions}},
      as: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]},
      prompt_file: prompts/report-created.md, timeout: 2h,
      land: [merge, install],
      # the reported package's suite (stack has one per package); the package is an argument, never shell text
-     verify: [anfs, work, run, "{{job}}", extensions, --, sh, -c,
+     verify: [agm, work, run, "{{job}}", extensions, --, sh, -c,
               'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
               sh, "{{data.package}}"]}
 

@@ -5,7 +5,7 @@
 # load no settings file, through `anfsd rules` and `anfsd match` (anfsd's one
 # parser), never a run. The anfsd is built from
 # the runtime beside this checkout (a job's layout: ~/work/<job>/{anfs,runtime}), or $ANFSD;
-# skipped when neither is there. claude, anfs-work and anfs are stubs on a PATH of their own:
+# skipped when neither is there. claude, agm and anfs are stubs on a PATH of their own:
 # nothing is ever started, they only have to be found.
 # Run: bats packages/dev/tests/space.bats </dev/null
 
@@ -25,7 +25,7 @@ setup() {
   T="$BATS_TEST_TMPDIR"
   SPACE="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)/spaces/space.yml"
   mkdir -p "$T/home" "$T/bin"
-  for b in claude anfs-work anfs; do printf '#!/bin/sh\nexit 1\n' > "$T/bin/$b"; chmod +x "$T/bin/$b"; done
+  for b in claude agm anfs; do printf '#!/bin/sh\nexit 1\n' > "$T/bin/$b"; chmod +x "$T/bin/$b"; done
 }
 
 anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$ANFSD" "$@"; }
@@ -36,8 +36,8 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$(yq -p json -r '[.[] | .rule + "=" + .status] | join(" ")' <<< "$output")" = "fix-core-report=ok fix-stack-report=ok" ]
   [ "$(yq -p json -r '[.[] | .space_id + " " + .as + " " + .harness + " " + .job] | unique | .[]' <<< "$output")" = "tkj76y3nfx maintainer claude fix-{{subject}}" ]
   [ "$(yq -p json -r '[.[] | (.land | join(","))] | unique | .[]' <<< "$output")" = "merge,install" ]
-  [ "$(yq -p json -r '.[0].verify | join(" ")' <<< "$output")" = "anfs work run {{job}} kernel -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
-  [[ "$(yq -p json -r '.[1].verify | join(" ")' <<< "$output")" == "anfs work run {{job}} extensions -- sh -c "*' sh {{data.package}}' ]]
+  [ "$(yq -p json -r '.[0].verify | join(" ")' <<< "$output")" = "agm work run {{job}} kernel -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
+  [[ "$(yq -p json -r '.[1].verify | join(" ")' <<< "$output")" == "agm work run {{job}} extensions -- sh -c "*' sh {{data.package}}' ]]
   [ "$(yq -p json -r '[.[] | .approvals + " " + .approvals_error] | unique | .[]' <<< "$output")" = "merge=person,install=person,push=person " ]
 }
 
@@ -57,7 +57,7 @@ anfsd() { run env -i HOME="$T/home" USER=tester PATH="$T/bin:/usr/bin:/bin" "$AN
   [ "$(yq -p json -r '.[0].result + " " + .[0].job + " " + (.[0].repos | join(",")) + " " + .[1].result' <<< "$output")" = \
     "submit fix-r-20261023-7 kernel no match" ]
   [ "$(yq -p json -r '(.[0].land | join(",")) + " / " + (.[0].verify | join(" "))' <<< "$output")" = \
-    "merge,install / anfs work run fix-r-20261023-7 kernel -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
+    "merge,install / agm work run fix-r-20261023-7 kernel -- packages/anfs/tests/all --changed main --rerun --no-timing" ]
   [[ "$(yq -p json -r '.[0].prompt' <<< "$output")" == 'A bug report, r-20261023-7, was created in anfs: "pcm logs" (anfs/pcm).'* ]]
   anfsd match --json --type report.created --space tkj76y3nfx --subject r-1 --data to=file --data source=anfs/extensions --data package=anfs/go "$SPACE"
   [ "$(yq -p json -r '.[0].result + " / " + .[1].result + " " + .[1].job' <<< "$output")" = "no match / submit fix-r-1" ]

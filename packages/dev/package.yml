@@ -1,8 +1,16 @@
-version: 0.5.1
+version: 0.6.0
 author: rjayroach
-description: For working on the toolkit itself, with test machines
+description: "For building the toolkit: anfs tool, callback and hook; test machines"
+# A builder's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
+# and a consumer never does, so a consumer's anfs -h stays short. Each command is an anfs-<name>
+# in ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"): anfs tool
+# (new, check: core's lib/anfs/tool.sh), anfs callback list (core's callbacks.sh), anfs hook
+# (core's git hook runner wired into repos; the runner's pieces stay anfs/anfs's).
 depends:
   # builds anfsd (anfs-io/runtime's go/); anfs/go
   - go
+# anfs hook (~/.local/bin/anfs-hook) moved here from anfs/anfs (anfs-x11ls): a host with anfs/anfs's
+# link has it taken over and off anfs/anfs's tracker (that path only)
+replaces: [anfs/anfs]
 # ppm's extensions (ppm container, vm, user): one link, ~/.local/lib/ppm.d/dev (core AGENTS.md, "Linking")
 links: [.local/lib/ppm.d/dev/]

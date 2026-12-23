@@ -70,7 +70,7 @@ Testing a job's unpushed trees instead of GitHub's main (`install.sh --sources`,
 do; `upgrade` still pulls GitHub):
 
 ```bash
-anfs work run <job> anfs -- packages/dev/tests/lifecycle --local onboard reinstall
+agm work run <job> anfs -- packages/dev/tests/lifecycle --local onboard reinstall
 ```
 
 ## What a run leaves

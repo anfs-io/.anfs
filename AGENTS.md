@@ -9,8 +9,9 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 
 ## Layout
 
-- `packages/dev/` — `ppm container`, `ppm vm`, `ppm user` (the git hooks and `anfs hook` are core's
-  since dev 0.5.0: core AGENTS.md, "Git hooks") (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
+- `packages/dev/` — the builder package (anfs-x11ls): `anfs tool` (new, check), `anfs callback list`
+  and `anfs hook` (anfs-<name> commands on core's libraries: tool.sh, callbacks.sh, git-hooks), and
+  `ppm container`, `ppm vm`, `ppm user` (the git hooks themselves are core's: core AGENTS.md, "Git hooks") (`packages/dev/README.md`; ppm extensions, `home/.local/lib/ppm.d/dev/`,
   linked as one directory, `~/.local/lib/ppm.d/dev`: core's AGENTS.md, "Linking"). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
   `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org; and
@@ -30,7 +31,7 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 
 The git hooks are core's since anfs-s1gc3 (core AGENTS.md, "Git hooks"): a runner,
 `~/.local/lib/anfs/git-hooks`, that a repo points its own `core.hooksPath` at (`anfs hook
-install <repo>`, anfs/anfs), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
+install <repo>`, this source's anfs/dev), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
 What this package's hooks did is there now:
 
 - the manifests (`ANFS_META_KINDS`, core's `lib/anfs/meta.sh`, was `META_KINDS` in
@@ -42,7 +43,7 @@ What this package's hooks did is there now:
   stack and your own repo, if you want them bumped).
 
 dev 0.5.0 ships no hooks. A repo still on the old `~/.config/git/ppm-hooks` is moved to the runner
-by `anfs hook install <repo>` (and by `anfs work new` for a job's worktrees).
+by `anfs hook install <repo>` (and by `agm work new` for a job's worktrees).
 
 ## The Round Trips and the Test Boxes
 
@@ -77,7 +78,7 @@ podman machine cannot start (the check is that pcm reports it and implode leaves
   another source's, a container, a skill, and two spaces.
 - The round trip starts from a `bootstrap` snapshot (Homebrew, yq, mise; passwordless sudo),
   built on first use, and tests a copy of the checkouts in `ROUNDTRIP_SRC_ROOT`: a job's directory
-  under `anfs work run`, by default the directory the running anfs checkout is in. Of core,
+  under `agm work run`, by default the directory the running anfs checkout is in. Of core,
   stack and anfs, one the root does not hold is the installed source (`roundtrip-sources`).
 - Anything the diff reports is a tool writing outside its own directories, or an implode missing
   it. What implode keeps on purpose (Homebrew and its caches, mise's tools, podman's storage,

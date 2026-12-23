@@ -6,12 +6,12 @@
 # under the sources dir (sources.sh's gitsrc_subdir: anfs/kernel, anfs/extensions, anfs/anfs for org
 # anfs's default source, <org>/anfs for any other checkout, an organisation's default source): the
 # box mounts it at /src/<subdir>, the layout pcm's anfs-sources mount set and install.sh --sources
-# read. The root is a job's directory under `anfs work run`; by default the directory holding the
+# read. The root is a job's directory under `agm work run`; by default the directory holding the
 # anfs checkout these scripts are in, which in a job (~/work/<job>/anfs) is the job's too. A job's
 # docs/ holds no tool's directory, so it is not a source. Nothing here is written: the callers
 # copy what is listed.
 
-# The subdir of a root checkout named <name> (a job's worktree: anfs work names anfs/kernel's
+# The subdir of a root checkout named <name> (a job's worktree: agm work names anfs/kernel's
 # kernel, anfs/anfs's anfs), into REPLY
 roundtrip_subdir() {
   case "$1" in

@@ -1,9 +1,19 @@
 # dev — working on the toolkit
 
-Install this package when you are changing the toolkit itself rather than using it. It adds
-commands for testing installs on machines you can throw away. The git hooks that version
-packages, and `anfs hook`, are anfs/anfs's since dev 0.5.0 (core's AGENTS.md, "Git hooks"). `anfs work` (jobs in their own git worktrees) is anfs/anfs's (anfs-7834: anfsd's
-dispatch needs it on every host); its docs are core's `packages/anfs/README.md`, "Jobs: anfs work".
+Install this package when you are building the toolkit rather than using it: a consumer's
+machine has none of it, so its `anfs -h` stays short (anfs-x11ls). It adds the builder's commands,
+each an `anfs-<name>` that `anfs <name>` runs (core AGENTS.md, "From packages"), on core's
+libraries, and commands for testing installs on machines you can throw away.
+
+| Command | What |
+| --- | --- |
+| `anfs tool new <name>` | a new tool to the standard (core's `lib/anfs/tool.sh`, its `tool/template`) |
+| `anfs tool check <package>...` | the standard's mechanical rules: CHECK STATUS DETAIL (the anfs-tool skill has the rest) |
+| `anfs callback list` | who listens to which tool's callbacks (core's `lib/anfs/callbacks.sh`) |
+| `anfs hook status\|install\|uninstall [repo...]` | core's git hook runner wired into a repo through its own `core.hooksPath`, never the global one; `ANFS_HOOKS_REPOS` (in `anfs.local.env`) the repos it wires when none is named; a repo with a hooksPath of its own is left alone, one on dev 0.4's `~/.config/git/ppm-hooks` is moved |
+
+Jobs (one piece of work in its own git worktrees) are agm's: `agm work`, core's
+`packages/agm/README.md`.
 
 ```bash
 anfs source update anfs/anfs   # the organisation anfs's default source (anfs-io/.anfs), beside anfs/kernel and anfs/extensions
@@ -15,12 +25,12 @@ What follows is what each one is for and when to reach for it.
 
 ## Working on the toolkit
 
-Work on the toolkit is done in jobs (`anfs work`, anfs/anfs), never in the checkouts under
+Work on the toolkit is done in jobs (`agm work`, anfs/agm), never in the checkouts under
 `~/.local/share/anfs/sources/`: those are the live install and stay on main. A job's isolation
-variables (`anfs work env`) are what this package's round trips and the harness read:
+variables (`agm work env`) are what this package's round trips and the harness read:
 `ROUNDTRIP_SRC_ROOT`, `ANFS_WORK_NUMBER` (the boxes' names), `PMM_SOCK_DIR`, `TMPDIR`; and
 `roundtrip-macos` takes the host-wide tart lock (`$ANFS_STATE_HOME/work/tart.lock`). The rest is
-core's `packages/anfs/README.md`, "Jobs: anfs work".
+core's `packages/agm/README.md`, "Jobs: agm work".
 
 The tests of this package: `bats packages/dev/tests/<file>.bats </dev/null`. They run against a
 core checkout: `$ANFS_CORE_DIR`, else the `core` beside this checkout (a job's layout), else the
