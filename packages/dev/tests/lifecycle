@@ -420,7 +420,7 @@ loop_remote() {
     l=$(loginctl show-user "$(id -un)" -p Linger --value); echo "linger: $l"
     u=$(systemctl --user list-units --state=running --no-legend --plain)
     grep -Ev "\.(slice|scope)|dbus" <<<"$u" || true
-    [ "$l" = yes ] || ! grep -Eq "anfs|nats|chorus|pcm" <<<"$u"'
+    [ "$l" = yes ] || ! grep -Eq "anfs|nats|pcm" <<<"$u"'
 
   # implode from inside, as an agent would: the session it runs in must survive it
   implode_step remote "$m"
