@@ -1,0 +1,16 @@
+# anfs/marketing: `wsm install anfs/marketing` links this directory's files into $WSM_SPACES_HOME/anfs/marketing
+id: hw276xomqt                 # this space's id: never change it (wsm id; the event log is filed by it)
+repositories:
+  - url: git@github.com:anfs-io/ans
+#  - url: git@github.com:you/thing
+#    path: repos/thing     # optional: git's name for it
+#skills:                   # installed into this space's directory (wsm skill), for this space only
+#  - anfs/pmm-images       # a source's skill: linked (live), listed in the repo's .git/info/exclude
+#  - owner/repo:a-skill    # anything else: npx skills (owner/repo alone: every skill in it)
+#  - repo: ./skills        # the older form, npx's: a repo or a path relative to this space.yml,
+#    skills: [a-skill]     #   and its skills (every one when left out)
+#links:                    # links out of the tree (each of this space's own files is linked on its own)
+#  - src: ~/somewhere      # ~ and $VAR expanded; relative: from the space's directory
+#    dest: somewhere       # optional: src's basename; must stay inside the space
+#containers: [postgres]    # what the space works with, by name (pcm's); pcm up starts them
+#machines: [debian-13]     # the same for machines (pmm's); pmm up starts them
