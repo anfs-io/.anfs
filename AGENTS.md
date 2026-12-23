@@ -51,7 +51,7 @@ End to end, on a fresh Linux box:
 
 ```
 packages/dev/tests/roundtrip [debian|fedora] [source...]
-    # install.sh, ppm install anfs/pi, anfs install acme (or the named sources), checks,
+    # install.sh, ppm install anfs/pi, stm install acme (or the named sources), checks,
     # anfs implode, then $HOME diffed against its pre-install state
 ```
 

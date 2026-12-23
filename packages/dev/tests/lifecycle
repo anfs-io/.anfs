@@ -147,7 +147,7 @@ state() { lc_run "$1" "state: $(basename "$3" .state)" "$T_CHECK" g_to "$3" "$2"
 # The fingerprint two onboards must share: what is installed, the lists' links, skills, sources
 FINGERPRINT='
 ppm list --status=installed,outdated,gone --json | yq -p json -r ".[] | [.package, .status, .version] | @tsv" | sort
-anfs list --json | yq -p json -r ".[] | [.stack, .status] | @tsv" | sort
+stm list --json | yq -p json -r ".[] | [.stack, .status] | @tsv" | sort
 psm ls --json | yq -p json -r ".[] | [.skill, .status, .how] | @tsv" | sort
 anfs source list --json | yq -p json -r ".[] | [.source, .active, .list] | @tsv"
 find ~/.config/anfs -maxdepth 1 -mindepth 1 -printf "%f %y %l\n" | sort
@@ -194,8 +194,8 @@ checks() {
     [ ! -e ~/.local/state/ppm/installed/user ] || { ls ~/.local/state/ppm/installed/user; r=1; }
     exit $r'
   step "$loop" "check: lc-base installed" "$T_CHECK" "$m" \
-    'l=$(anfs list); rc=$?; [ $rc = 0 ] && grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" && exit 0
-    echo "$l"; echo "anfs list exit $rc; $(grep -E "^lcuser/lc-base[[:space:]]" <<<"$l" || echo "lcuser/lc-base not listed")"; exit 1'
+    'l=$(stm list); rc=$?; [ $rc = 0 ] && grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" && exit 0
+    echo "$l"; echo "stm list exit $rc; $(grep -E "^lcuser/lc-base[[:space:]]" <<<"$l" || echo "lcuser/lc-base not listed")"; exit 1'
   step "$loop" "check: lc-hello runs" "$T_CHECK" "$m" 'lc-hello | grep "hello from lcuser"'
   step "$loop" "check: skill lcuser/lc-hello ok" "$T_CHECK" "$m" \
     'psm ls --json | yq -p json -e ".[] | select(.status == \"ok\" and .skill == \"lcuser/lc-hello\")" || { psm ls; exit 1; }'
@@ -213,7 +213,7 @@ checks() {
 onboard_steps() {
   local loop="$1" m="$2" sfx="${3:-}"
   step "$loop" "install.sh --repo lcuser$sfx" "$T_INSTALL" "$m" "$(install_cmd)" || return 1
-  step "$loop" "anfs install lc-base$sfx" "$T_INSTALL" "$m" 'anfs install -y lc-base'
+  step "$loop" "stm install lc-base$sfx" "$T_INSTALL" "$m" 'stm install -y lc-base'
 }
 
 # implode_step <loop> <machine>

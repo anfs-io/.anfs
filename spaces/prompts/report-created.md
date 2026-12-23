@@ -1,5 +1,5 @@
 A bug report, {{subject}}, was created in anfs: "{{data.title}}" ({{data.package}}). Read it
-with `anfs report show {{subject}}`. Read the AGENTS.md of each repo in your job, and docs'
+with `anfs bug show {{subject}}`. Read the AGENTS.md of each repo in your job, and docs'
 ROADMAP "For an agent running this list"; follow it. Reproduce the bug minimally through `anfs
 work run {{job}} ...` with a temp HOME and every `XDG_*` path (and any other state-path variable) pointed into the job's TMPDIR: a test must never read or write this machine's real state. If you cannot reproduce it, say so and stop: commit
 nothing (the verdict below says why). Otherwise fix it with a test, run that test file, then the package's suite once, and
