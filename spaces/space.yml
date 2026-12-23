@@ -38,7 +38,7 @@ skills:
   - anfs/ux-design
   - anfs/ruby-ui
   # a page of the ui (core's anfs-ui-page) and the review of an outside project against ours
-  # (extensions' project-eval): this space's, no longer the agents stack's (anfs-1cmao)
+  # (extensions' project-eval): this space's, no longer the bus stack's (the agents stack then, anfs-1cmao)
   - anfs/anfs-ui-page
   - anfs/project-eval
   - repo: vercel-labs/agent-skills
