@@ -18,3 +18,6 @@ brew:
   linux: [bats-core]
 # ppm's extensions (ppm container, vm, user): one link, ~/.local/lib/ppm.d/dev (core AGENTS.md, "Linking")
 links: [.local/lib/ppm.d/dev/]
+meta:
+  # its layer (anfs-k61py; ppm validate checks it against what it depends on)
+  layer: anfs-extensions
