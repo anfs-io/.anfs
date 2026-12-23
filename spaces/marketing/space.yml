@@ -14,3 +14,9 @@ repositories:
 #    dest: somewhere       # optional: src's basename; must stay inside the space
 #containers: [postgres]    # what the space works with, by name (pcm's); pcm up starts them
 #machines: [debian-13]     # the same for machines (pmm's); pmm up starts them
+# The guard: the anfs space's level (block) inherited; ans, this space's own, left out of it (a
+# space governs its own repositories, anfs-r43pk: the anfs space never names it)
+agents:
+  hooks:
+    before-edit:
+      guard: {except: [ans]}
