@@ -41,6 +41,10 @@ skills:
   # (extensions' project-eval): this space's, no longer the bus stack's (the agents stack then, anfs-1cmao)
   - anfs/anfs-ui-page
   - anfs/project-eval
+  # a bug report fixed by the coordinator (the person's session at this space's root, or
+  # anfs/coordinator): a subagent in a job, the suite, dsm, the merge asked in the inbox
+  # (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
+  - anfs/bug-fix
   - repo: vercel-labs/agent-skills
     skills:
       - web-design-guidelines
