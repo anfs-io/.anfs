@@ -14,6 +14,9 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
 - **Searching into the sources**: `rg` and `find` do not follow links. From the space's root, `rg
   -L <pattern>` and `find -L . -name ...` search into `kernel`, `extensions` and `anfs` too; without
   `-L` they see the clones only.
+- **The words**: use the glossaries' terms, never a word they avoid: consumers' in
+  `kernel/docs/concepts/glossary.md`, builders' in `docs/GLOSSARY.md` (each term in one). A new or
+  changed term goes through the `domain-modeling` skill, settled by the person.
 - **Work** happens on a branch, in a job's worktrees (`~/work/<job>`): every governed repo's
   default branch is guarded (the `chorus` skill).
 - **What a person uses ships as the command, then its ui** (the person, 2026-12-22): build the

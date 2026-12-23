@@ -20,9 +20,16 @@ repositories:
 stores:
   docs: docs
 skills:
+  # the interview (grilling) and grill-with-docs, which calls it and domain-modeling: ours,
+  # anfs/domain-modeling below, a drop-in by that name that writes the two glossaries through dsm
+  # (anfs-ix0ql). Upstream's domain-modeling is not installed
   - repo: mattpocock/skills
     skills:
       - grill-with-docs
+      - grilling
+  # the words: settled as you design, each in its audience's glossary (kernel docs/concepts/
+  # glossary.md for consumers, the docs store's GLOSSARY.md for builders); dsm lint checks both
+  - anfs/domain-modeling
   # writing an anfs tool: anfs tool new, anfs tool check, the rules that need judgement (core's)
   - anfs/anfs-tool
   # UI work (anfs-ui and its plugins): what to ask, options with trade-offs, the review from
