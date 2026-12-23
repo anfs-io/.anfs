@@ -58,7 +58,6 @@ skills:
   - repo: trailofbits/skills
     skills:
       - sharp-edges
-
 # The MCP servers this space's agent sessions get (anfs-mszto, anfs-rlvxb option 3: an error or an
 # alert on the bus, then the trace and the issue read through these), handed by wsm install to each
 # harness's adapter (Claude Code's: the space's .mcp.json). Both read only, their tokens from the
@@ -71,7 +70,6 @@ mcp:
   - name: glitchtip
     url: http://localhost:8000/mcp
     headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
-
 # Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report created in this space
 # starts the maintainer in a job of its own, with nobody watching. It replaces the session that
 # greps BACKLOG.md. `anfs agent match --type report.created --space anfs --subject r-1 --data
@@ -84,14 +82,6 @@ mcp:
 # says who answers each step, and is in force only once the person accepts it at a terminal
 # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
 approvals: {merge: person, install: person, push: person}
-
-# The guard (anfs/chorus, anfs-hgiui): chorus blocks an edit on the default branch of the
-# space's tree (its clones and its sources, from either path; orig's repos are read only, so left
-# out).
-guard:
-  level: block
-  except: [events, anfs/orig/marketplace, anfs/orig/ans]
-
 # The interactive coordinator (agents/06): the first Claude Code session started at this space's
 # root (`wsm cd anfs`) holds the space's coordinator role and is woken by its events, the
 # default wake set (reports created, runs that end or wait on the person, unhandled work, approvals
@@ -104,27 +94,26 @@ access:
   - {path: ~/.local/share/anfs/sources, mode: read}
 agents:
   maintainer: {harness: claude, concurrency: 1, budget_usd: 10}
+  hooks:
+    before-edit:
+      guard:
+        level: block
+        except:
+          - events
+          - anfs/orig/marketplace
+          - anfs/orig/ans
 # dispatch: stays (not rules:, wake:) while this machine's anfsd is older than v0.9.0, which
 # alone reads rules: (anfs-jk4ju); wsm validate warns of it until then
 # A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
 # data (source: anfs/kernel, anfs/extensions), which tells the kernel's reports from the extensions'
-dispatch:
-  - {name: fix-core-report, on: {type: report.created, data: {to: file, source: anfs/kernel}},
-     as: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]},
-     prompt_file: prompts/report-created.md, timeout: 2h,
-     land: [merge, install],
-     # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
-     # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
-     verify: [agm, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
-  - {name: fix-stack-report, on: {type: report.created, data: {to: file, source: anfs/extensions}},
-     as: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]},
-     prompt_file: prompts/report-created.md, timeout: 2h,
-     land: [merge, install],
-     # the reported package's suite (stack has one per package); the package is an argument, never shell text
-     verify: [agm, work, run, "{{job}}", extensions, --, sh, -c,
-              'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"',
-              sh, "{{data.package}}"]}
-
+rules:
+  - {name: fix-core-report, on: {type: report.created, data: {to: file, source: anfs/kernel}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
+    # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
+    # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
+    verify: [agm, work, run, "{{job}}", kernel, --, packages/anfs/tests/all, --changed, main, --rerun, --no-timing]}
+  - {name: fix-stack-report, on: {type: report.created, data: {to: file, source: anfs/extensions}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
+    # the reported package's suite (stack has one per package); the package is an argument, never shell text
+    verify: [agm, work, run, "{{job}}", extensions, --, sh, -c, 'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"', sh, "{{data.package}}"]}
 # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
 # moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs its
 # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
