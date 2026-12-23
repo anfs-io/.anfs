@@ -122,5 +122,7 @@ rules:
 # the first failing file's package, which fix-core-report picks up; the same tests failing again on
 # a later commit add a note to it. The extensions have no full-suite runner yet: not here. The
 # key is the source's id, as source.updated names it.
-post_merge:
-  anfs/kernel: [packages/core/tests/all, --slow, --rerun, --no-timing]
+# Off (the person, 2026-12-24, anfs-3x19l): with the fix rules off its reports would go
+# unanswered; the suite after a merge belongs to what replaces the report flow, not to anfsd.
+#post_merge:
+#  anfs/kernel: [packages/core/tests/all, --slow, --rerun, --no-timing]
