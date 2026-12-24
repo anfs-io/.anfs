@@ -29,5 +29,5 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   AGENTS.md, Testing ("A fix's suite"); the extensions' and anfs/anfs's, the package's own
   `bats packages/<name>/tests </dev/null`. Work the coordinator briefs is merged by
   its agents (`git merge --ff-only`) under the person's standing go; a run's landing (`agm work
-  merge <job>`, anfs-591ku) follows this space's `approvals:` (`merge: person`); push stays the
-  person's.
+  merge <job>`, anfs-591ku) follows this space's `anfsd.approvals` (`merge: person`); push stays
+  the person's.
