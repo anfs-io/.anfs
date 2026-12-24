@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # core's git hook runner (lib/anfs/git-hooks), anfs/core's pieces (lib/anfs.d/anfs/hooks:
-# pre-commit's manifests, bands and layering; pre-push's patch bumps, asked for) and anfs hook
+# pre-commit's manifests, bands, layering and ownership; pre-push's patch bumps, asked for) and anfs hook
 # (this package's home/.local/bin/anfs-hook: wiring a repo's own core.hooksPath). Local repos and bare remotes
 # in a temp HOME with the XDG variables inside it; no network.
 # Run: timeout 300 bats packages/dev/tests/hooks.bats </dev/null (core: helper.bash's dev_core_dir)
@@ -76,6 +76,30 @@ commit() {
   [ "$(git -C "$T/own" config core.hooksPath)" = .husky ]
 }
 
+@test "anfs hook: a source by its id or a label one organisation alone has; a runner where core no longer is: missing, moved" {
+  mkdir -p "$SOURCES/acme" "$SOURCES/beta"
+  git init -q "$SOURCES/acme/kernel"
+  git init -q "$SOURCES/acme/tools"; git init -q "$SOURCES/beta/tools"
+  # core's runner where core was before it moved (sources/core, anfs-mku3m): not there
+  git -C "$SOURCES/acme/kernel" config core.hooksPath "$SOURCES/core/distro/lib/anfs/git-hooks"
+  run hooks status acme/kernel
+  [ "$output" = "acme/kernel	~/.local/share/anfs/sources/acme/kernel	missing: $SOURCES/core/distro/lib/anfs/git-hooks" ]
+  run hooks status kernel
+  [ "$output" = "kernel	~/.local/share/anfs/sources/acme/kernel	missing: $SOURCES/core/distro/lib/anfs/git-hooks" ]
+  run hooks install acme/kernel
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"acme/kernel"*"moved"*"(not there)"* ]] || { echo "$output"; false; }
+  [ "$(git -C "$SOURCES/acme/kernel" config core.hooksPath)" = "$RUNNER" ]
+  # a label two organisations have is named by its id
+  run hooks install tools
+  [ "$status" -eq 64 ]
+  [[ "$output" == *"more than one organisation"*"<org>/tools"* ]]
+  hooks install beta/tools >/dev/null
+  [ "$(git -C "$SOURCES/beta/tools" config core.hooksPath)" = "$RUNNER" ]
+  run hooks __complete install ""
+  [[ "$output" == *acme/kernel*beta/tools* ]]
+}
+
 @test "the runner: the repo's own hook first, then every package's piece; one turned off; the first failure is git's" {
   git config core.hooksPath "$RUNNER"
   mkdir -p "$HOME/.local/lib/anfs.d/zz/hooks" .git/hooks
@@ -126,6 +150,43 @@ commit() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"names a thing"*"commit refused"* ]]
   git -c anfs.layering=warn commit -q -m b
+}
+
+@test "pre-commit: the ownership check where the repo declares it, on the staged files; refuse or warn" {
+  git config core.hooksPath "$RUNNER"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s/args"\necho "ownership: reads what zz keeps" >&2\nexit 1\n' "$T" > "$T/check"
+  git config anfs.ownershipCheck "$T/check"
+  commit a a.txt 'a\n'           # no .ownership-allow: not checked
+  [ ! -e "$T/args" ]
+  # the allowlist staged: the whole index is checked (no paths)
+  : > .ownership-allow; echo a2 > a.txt; git add .ownership-allow a.txt
+  run git commit -q -m allow
+  [ "$status" -ne 0 ]
+  [ "$(cat "$T/args")" = "--cached $T/r" ]
+  git -c anfs.ownership=warn commit -q -m allow
+  : > "$T/args"
+  echo b > b.txt; git add b.txt
+  run git commit -q -m b
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"reads what zz keeps"*"ownership: commit refused"* ]]
+  [ "$(cat "$T/args")" = "--cached $T/r -- :(literal)b.txt" ]
+  git -c anfs.ownership=off commit -q -m b
+}
+
+@test "pre-commit: core's own checkers, found from the library the hook loaded (no anfs.*Check), pass a clean commit" {
+  git config core.hooksPath "$RUNNER"
+  # what core's tests/ownership.sh reads: the declarations of this repo and of core only
+  export OWNERSHIP_DECLARED="$CORE"
+  : > .ownership-allow; printf '# none\n' > .layering-allow; echo c > c.txt
+  git add .ownership-allow .layering-allow c.txt
+  run git commit -q -m c
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"not found"* ]] || { echo "$output"; false; }
+  [ "$(git log -1 --format=%s)" = c ]
+  # the core checker it ran is the library's checkout's: a broken copy at the old sources/core is never read
+  mkdir -p "$SOURCES/core/tests"; printf 'exit 1\n' > "$SOURCES/core/tests/ownership.sh"
+  commit d d.txt 'd\n'
+  [ "$(git log -1 --format=%s)" = d ]
 }
 
 @test "pre-push: no bump unless asked; anfs.bump patch bumps what changed, refuses, and the push again goes" {

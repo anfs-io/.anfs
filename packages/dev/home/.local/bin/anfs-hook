@@ -2,13 +2,14 @@
 # anfs hook — wire core's git hook runner into repos, one repo at a time (anfs/dev)
 #
 # Run as `anfs hook ...`: anfs runs anfs-<name> from ~/.local/bin for a command it does not
-# declare itself. The runner is ~/.local/lib/anfs/git-hooks (core AGENTS.md, "Git hooks"): each
-# package's piece in ~/.local/lib/anfs.d/<package>/hooks/<hook> decides whether it applies.
+# declare itself. The runner is the installed anfs's lib/anfs/git-hooks (core AGENTS.md, "Git
+# hooks"): each package's piece in ~/.local/lib/anfs.d/<package>/hooks/<hook> decides whether it
+# applies.
 #
 # A repo is wired by setting its own core.hooksPath to the runner, never the global one: a global
 # core.hooksPath would apply to every repo on the machine. The runner still runs the repo's own
 # .git/hooks first, so wiring hides nothing. Git does not carry hooks through a clone, so a repo
-# is wired by name (an alias of a source, or a path), or by the setting ANFS_HOOKS_REPOS (the
+# is wired by name (a source's id, or a path), or by the setting ANFS_HOOKS_REPOS (the
 # repos `anfs hook install` wires when none is named). Replaces anfs-dev/dev's anfs hook: a
 # repo still pointed at that one's directory is moved to the runner.
 set -euo pipefail
@@ -53,14 +54,17 @@ HOOKS_OLD="$XDG_CONFIG_HOME/git/ppm-hooks"
 cli_cmd status "Which repos are wired: REPO PATH HOOKS
 
 Without names: ANFS_HOOKS_REPOS's. HOOKS is wired, not wired, the old
-hooks (anfs-dev/dev's: install moves it) or the repo's own core.hooksPath." \
+hooks (anfs-dev/dev's: install moves it), missing (a runner where core
+no longer is: no hook runs; install moves it), another runner or the
+repo's own core.hooksPath." \
   --arg "[repo...]" --table "REPO:repo PATH:path HOOKS:hooks" --grant read
 cli_cmd install "Point each repo's own core.hooksPath at core's hook runner
 
-A repo is a source's alias or a path; without names, ANFS_HOOKS_REPOS's.
+A repo is a source's id (anfs/kernel), a label one organisation alone
+has (kernel) or a path; without names, ANFS_HOOKS_REPOS's.
 A repo with a core.hooksPath of its own is left alone. Never global." \
-  --arg "[repo...]" --example "anfs hook install core stack"
-cli_cmd uninstall "Unset it again, only where it is the runner's (or the old hooks')" --arg "[repo...]"
+  --arg "[repo...]" --example "anfs hook install anfs/kernel anfs/extensions"
+cli_cmd uninstall "Unset it again, only where it is the runner's (or the old hooks', or a missing runner's)" --arg "[repo...]"
 cli_standard
 
 cli_help_epilogue() {
@@ -68,21 +72,37 @@ cli_help_epilogue() {
   echo "whether it applies."
 }
 
-complete_repo() { local d; for d in "$ANFS_SOURCES_HOME"/*/; do [[ -d "$d" ]] && basename "$d"; done; return 0; }
+# The sources' checkouts by id, <org>/<label> (sources/<org>/<label>)
+complete_repo() {
+  local d
+  for d in "$ANFS_SOURCES_HOME"/*/*/; do [[ -d "$d" ]] || continue; d="${d%/}"; echo "${d#"$ANFS_SOURCES_HOME"/}"; done
+  return 0
+}
 
-# The repos named, else the setting's, into HOOKS_REPOS as "<label> TAB <dir>" (a dir that is no
-# repo stays, to say so)
+# The repos named, else the setting's, into HOOKS_REPOS as "<name> TAB <dir>" (a dir that is no
+# repo stays, to say so). A name is a source: its id (<org>/<label>: anfs/kernel), or a label
+# one organisation alone has (kernel); else a path (absolute, ~/, ./ or any other with a /)
 _hooks_repos() {
   local r d
-  local -a names=("$@")
+  local -a names=("$@") m=()
   HOOKS_REPOS=()
   if [[ ${#names[@]} -eq 0 ]]; then
     read -ra names <<< "${ANFS_HOOKS_REPOS:-}"
-    [[ ${#names[@]} -gt 0 ]] || cli_usage_err "name the repos (a source's alias or a path), or set ANFS_HOOKS_REPOS"
+    [[ ${#names[@]} -gt 0 ]] || cli_usage_err "name the repos (a source's id, such as anfs/kernel, or a path), or set ANFS_HOOKS_REPOS"
   fi
   for r in "${names[@]}"; do
     [[ "$r" != "~/"* ]] || r="$HOME/${r#\~/}"
-    if [[ "$r" == */* || "$r" == . ]]; then d="$r"; else d="$ANFS_SOURCES_HOME/$r"; fi
+    d="$r"
+    if [[ "$r" != /* && "$r" != . && "$r" != ./* && "$r" != ../* ]]; then
+      if [[ -d "$ANFS_SOURCES_HOME/$r" ]]; then d="$ANFS_SOURCES_HOME/$r"
+      elif [[ "$r" != */* ]]; then
+        shopt -s nullglob; m=("$ANFS_SOURCES_HOME"/*/"$r"); shopt -u nullglob
+        if [[ ${#m[@]} -eq 1 ]]; then d="${m[0]}"
+        elif [[ ${#m[@]} -gt 1 ]]; then cli_usage_err "$r: more than one organisation has a source $r: name it by its id (<org>/$r)"
+        else d="$ANFS_SOURCES_HOME/$r"
+        fi
+      fi
+    fi
     HOOKS_REPOS+=("$r"$'\t'"$d")
   done
 }
@@ -94,6 +114,8 @@ _hooks_state() {
   if [[ -z "$cur" ]]; then REPLY="not wired"
   elif [[ "$cur" == "$HOOKS_RUNNER" ]]; then REPLY=wired
   elif [[ "$cur" == "$HOOKS_OLD" ]]; then REPLY="the old hooks"
+  # a runner where core no longer is (core moved: anfs-mku3m): git runs no hook there, silently
+  elif [[ "${cur%/}" == */lib/anfs/git-hooks && ! -d "$cur" ]]; then REPLY="missing: $cur"
   # another library's runner (an earlier install's, such as ~/.local/lib/anfs): install moves it
   elif [[ "$cur" == */lib/anfs/git-hooks ]]; then REPLY="another runner: $cur"
   else REPLY="its own: $cur"
@@ -122,6 +144,7 @@ cmd_install() {
         if git -C "$d" config --local core.hooksPath "$HOOKS_RUNNER" 2>/dev/null; then
           if [[ "$REPLY" == "the old hooks" ]]; then anfs_item "$r" moved "from anfs-dev/dev's hooks to the runner"
           elif [[ "$REPLY" == "another runner: "* ]]; then anfs_item "$r" moved "from ${REPLY#another runner: } to $(anfs_display "$HOOKS_RUNNER")"
+          elif [[ "$REPLY" == "missing: "* ]]; then anfs_item "$r" moved "from $(anfs_display "${REPLY#missing: }") (not there) to $(anfs_display "$HOOKS_RUNNER")"
           else anfs_item "$r" wired "core.hooksPath $(anfs_display "$HOOKS_RUNNER")"; fi
         else
           anfs_item "$r" failed "could not write its .git/config (read-only?)"; bad=1
@@ -137,7 +160,7 @@ cmd_uninstall() {
   while IFS=$'\t' read -r r d; do
     _hooks_state "$d"
     case "$REPLY" in
-      wired|"the old hooks")
+      wired|"the old hooks"|"missing: "*)
         if git -C "$d" config --local --unset core.hooksPath 2>/dev/null; then anfs_item "$r" removed "core.hooksPath unset"
         else anfs_item "$r" failed "could not write its .git/config (read-only?)"; fi ;;
       *) anfs_item "$r" skipped "$REPLY" ;;
