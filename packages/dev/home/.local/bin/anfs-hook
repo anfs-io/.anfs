@@ -44,19 +44,24 @@ anfs_gitsrc_env
 
 CLI_TOOL="anfs hook"
 CLI_DESCRIPTION="git hooks: core's hook runner wired into repos, one repo at a time"
-# The runner, in the library this run loaded (ANFS_LIB, else the installed anfs's: core AGENTS.md,
-# "Where the library is"): a checkout's, so a pull of core changes every wired repo's hooks at once,
-# or Homebrew's <prefix>/lib/anfs, the same path across upgrades
-HOOKS_RUNNER="$ANFS_LIB_INSTALLED/git-hooks"
+# The runner at its fixed place, ~/.local/lib/anfs-git-hooks (core's paths.sh ANFS_GIT_HOOKS):
+# anfs/core's link to the installed library's git-hooks/, made again when core moves, so a wired
+# repo's config never names core's checkout (anfs-3ba3w); before anfs/core made it, the installed
+# library's own (lib/anfs/repo.sh's anfs_repo_hooks_runner)
+anfs_repo_hooks_runner
+HOOKS_RUNNER="$REPLY"
 
 cli_cmd status "Which repos are wired: REPO PATH HOOKS
 
 Without names: ANFS_HOOKS_REPOS's. HOOKS is wired, not wired, missing
 (a runner where core no longer is: no hook runs; install moves it),
-another runner or the repo's own core.hooksPath." \
+another runner (core's, named by a checkout's path rather than its
+fixed place: install moves it) or the repo's own core.hooksPath." \
   --arg "[repo...]" --table "REPO:repo PATH:path HOOKS:hooks" --grant read
 cli_cmd install "Point each repo's own core.hooksPath at core's hook runner
 
+At its fixed place, ~/.local/lib/anfs-git-hooks (anfs/core's link to the
+installed library's runner), so moving core changes no repo's config.
 A repo is a source's id (anfs/kernel), a label one organisation alone
 has (kernel) or a path; without names, ANFS_HOOKS_REPOS's.
 A repo with a core.hooksPath of its own is left alone. Never global." \
@@ -111,9 +116,10 @@ _hooks_state() {
   if [[ -z "$cur" ]]; then REPLY="not wired"
   elif [[ "$cur" == "$HOOKS_RUNNER" ]]; then REPLY=wired
   # a runner where core no longer is (core moved: anfs-mku3m): git runs no hook there, silently
-  elif [[ "${cur%/}" == */lib/anfs/git-hooks && ! -d "$cur" ]]; then REPLY="missing: $cur"
-  # another library's runner (an earlier install's, such as ~/.local/lib/anfs): install moves it
-  elif [[ "$cur" == */lib/anfs/git-hooks ]]; then REPLY="another runner: $cur"
+  elif anfs_repo_hooks_core "$cur" && [[ ! -d "$cur" ]]; then REPLY="missing: $cur"
+  # core's runner elsewhere than its fixed place (a checkout's, which goes stale when core moves;
+  # an earlier install's library): install moves it
+  elif anfs_repo_hooks_core "$cur"; then REPLY="another runner: $cur"
   else REPLY="its own: $cur"
   fi
 }

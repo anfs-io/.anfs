@@ -97,6 +97,28 @@ commit() {
   [[ "$output" == *acme/kernel*beta/tools* ]]
 }
 
+@test "anfs hook: with the runner's fixed place there (anfs/core's link), install wires it, and moves a checkout's runner to it" {
+  mkdir -p "$HOME/.local/lib"; ln -s "$RUNNER" "$HOME/.local/lib/anfs-git-hooks"
+  mkdir -p "$SOURCES/acme"
+  git init -q "$SOURCES/acme/kernel"; git init -q "$SOURCES/acme/app"
+  git -C "$SOURCES/acme/kernel" config core.hooksPath "$RUNNER"
+  run hooks status acme/kernel
+  [ "$output" = "acme/kernel	~/.local/share/anfs/sources/acme/kernel	another runner: $RUNNER" ]
+  run hooks install acme/kernel acme/app
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"acme/kernel"*"moved"*"~/.local/lib/anfs-git-hooks"* ]] || { echo "$output"; false; }
+  [ "$(git -C "$SOURCES/acme/kernel" config core.hooksPath)" = "$HOME/.local/lib/anfs-git-hooks" ]
+  [ "$(git -C "$SOURCES/acme/app" config core.hooksPath)" = "$HOME/.local/lib/anfs-git-hooks" ]
+  run hooks status acme/kernel
+  [ "$output" = "acme/kernel	~/.local/share/anfs/sources/acme/kernel	wired" ]
+  # a commit runs the hooks through the link
+  mkdir -p "$HOME/.local/lib/anfs.d/zz/hooks"
+  printf '#!/bin/sh\necho zz >> "%s/ran"\n' "$T" > "$HOME/.local/lib/anfs.d/zz/hooks/pre-commit"
+  chmod +x "$HOME/.local/lib/anfs.d/zz/hooks/pre-commit"
+  git -C "$SOURCES/acme/app" commit -q --allow-empty -m x
+  [ "$(cat "$T/ran")" = zz ]
+}
+
 @test "the runner: the repo's own hook first, then every package's piece; one turned off; the first failure is git's" {
   git config core.hooksPath "$RUNNER"
   mkdir -p "$HOME/.local/lib/anfs.d/zz/hooks" .git/hooks
