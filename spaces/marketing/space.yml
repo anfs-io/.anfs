@@ -1,4 +1,4 @@
-# anfs/marketing: `wsm install anfs/marketing` links this directory's files into $WSM_SPACES_HOME/anfs/marketing
+# anfs/marketing: `wsm install anfs/marketing` links this directory's files into ~/.local/share/anfs/spaces/anfs/marketing
 id: hw276xomqt                 # this space's id: never change it (wsm id; the event log is filed by it)
 repositories:
   - url: git@github.com:anfs-io/ans
