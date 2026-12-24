@@ -74,15 +74,10 @@ mcp:
   - name: glitchtip
     url: http://localhost:8000/mcp
     headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
-# Dispatch (anfsd, agents/02b; core AGENTS.md "Dispatch"): a bug report created in this space
-# starts the maintainer in a job of its own, with nobody watching. It replaces the session that
-# greps BACKLOG.md. `anfs agent match --type report.created --space anfs --subject r-1 --data
-# to=file --data source=anfs/kernel --data package=anfs/pcm` shows what a report would start, starting nothing.
-#
 # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
 # step of land: is an approval in `anfs inbox`: merge (a fast-forward of the job's branch into the
 # live source), then install (ppm install of the installed packages it changed); anfsd performs
-# what the person gives and closes the report after the install. Push stays by hand. approvals:
+# what the person gives. Push stays by hand. approvals:
 # says who answers each step, and is in force only once the person accepts it at a terminal
 # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
 approvals: {merge: person, install: person, push: person}
@@ -105,27 +100,14 @@ agents:
         # ans is in its space.yml; anfs-r43pk)
         except:
           - events
-# Off (the person, 2026-12-24, anfs-3x19l): anfsd is the bus; a report wakes the coordinator, who
-# fixes it with the tools. These two rules are the first build's way, kept off until they go.
-# A report names its package as anfs/<name> wherever it lives; the source that holds it is in its
-# data (source: anfs/kernel, anfs/extensions), which tells the kernel's reports from the extensions'
-rules:
-  - {name: fix-core-report, enabled: false, on: {type: report.created, data: {to: file, source: anfs/kernel}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [kernel]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
-    # the files the change touches (tests/all --changed: core AGENTS.md, Testing), a failing file
-    # once more alone; the timing tests left out (--no-timing: verify's environment has no ANFS_RUN)
-    verify: [agm, work, run, "{{job}}", kernel, --, packages/core/tests/all, --changed, main, --rerun, --no-timing]}
-  - {name: fix-stack-report, enabled: false, on: {type: report.created, data: {to: file, source: anfs/extensions}}, wake: maintainer, job: {name: "fix-{{subject}}", repos: [extensions]}, prompt_file: prompts/report-created.md, timeout: 2h, land: [merge, install],
-    # the reported package's suite (stack has one per package); the package is an argument, never shell text
-    verify: [agm, work, run, "{{job}}", extensions, --, sh, -c, 'p="${1#anfs/}"; [ -d "packages/$p/tests" ] || { echo "no suite packages/$p/tests"; exit 0; }; exec bats "packages/$p/tests"', sh, "{{data.package}}"]}
 # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
 # moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs its
 # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
 # takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
-# CPU and latency budgets out (load-sensitive in the background). A failure files a report against
-# the first failing file's package, which fix-core-report picks up; the same tests failing again on
-# a later commit add a note to it. The extensions have no full-suite runner yet: not here. The
-# key is the source's id, as source.updated names it.
-# Off (the person, 2026-12-24, anfs-3x19l): with the fix rules off its reports would go
-# unanswered; the suite after a merge belongs to what replaces the report flow, not to anfsd.
+# CPU and latency budgets out (load-sensitive in the background). A failure is tests.failed in
+# the space. The extensions have no full-suite runner yet: not here. The key is the source's id,
+# as source.updated names it.
+# Off (the person, 2026-12-24, anfs-3x19l): the suite after a merge belongs to the developer
+# package's handler (anfs-d3bd6), not to anfsd.
 #post_merge:
 #  anfs/kernel: [packages/core/tests/all, --slow, --rerun, --no-timing]
