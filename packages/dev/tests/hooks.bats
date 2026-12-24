@@ -61,15 +61,12 @@ commit() {
   [ "$status" -ne 0 ]
   run hooks status mine
   [ "$output" = "mine	~/.local/share/anfs/sources/mine	wired" ]
-  # a repo with a hooksPath of its own is left alone; anfs-dev/dev's old one is moved
+  # a repo with a hooksPath of its own is left alone
   git init -q "$T/own"; git -C "$T/own" config core.hooksPath .husky
-  git init -q "$T/old"; git -C "$T/old" config core.hooksPath "$XDG_CONFIG_HOME/git/ppm-hooks"
-  export ANFS_HOOKS_REPOS="$T/own $T/old"
+  export ANFS_HOOKS_REPOS="$T/own"
   run hooks install
   [[ "$output" == *"own"*"skipped"*"of its own"* ]]
-  [[ "$output" == *"old"*"moved"* ]]
   [ "$(git -C "$T/own" config core.hooksPath)" = .husky ]
-  [ "$(git -C "$T/old" config core.hooksPath)" = "$RUNNER" ]
   run hooks uninstall mine "$T/own"
   run git config --local --get core.hooksPath
   [ "$status" -ne 0 ]

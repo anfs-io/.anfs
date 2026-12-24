@@ -7,18 +7,14 @@
 #              (lc-base), then everything resolves
 #   reinstall  onboard, anfs implode -y, what it left (files, links, services, apt and brew
 #              software; ~/.ssh untouched), onboard again: the same result as the first
-#   upgrade    core and stack at old commits (bp1's, 2026-11-29) with the user source's old shape,
-#              then the way bp1 was upgraded: git pull, install.sh --skip-deps --no-shell --repo,
-#              ppm upgrade, the stack again
 #   remote     onboard and implode over ssh (BatchMode, no tty) as a user with no sudo: each sudo
 #              need reported (exit 77), never prompted; a person (root here) does what it names,
 #              and the run goes on
 #
-# Usage: packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR]
-#                                     [--core-old SHA] [--stack-old SHA] [loop...]
-#   loop         onboard, reinstall, upgrade, remote (default: all four, in that order)
+# Usage: packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [loop...]
+#   loop         onboard, reinstall, remote (default: all three, in that order)
 #   --local      install the trees of $ROUNDTRIP_SRC_ROOT (install.sh --sources: a job's, or the
-#                directories beside this checkout), not GitHub's main; upgrade still pulls GitHub
+#                directories beside this checkout), not GitHub's main
 #   --all        implode with --all, held to its stricter standard
 #   --keep       keep every machine (default: a loop's machine is removed when it passed, kept
 #                stopped when it did not)
@@ -40,8 +36,6 @@ source "$here/lifecycle.bash"
 source "$here/roundtrip-sources"
 
 local_src=false implode_all=false keep=false out=""
-CORE_OLD=00c99a79032cec957391f18534648879a643fe11   # core, 2026-11-29 (bp1: anfs 0.2.19, ppm 0.2.10)
-STACK_OLD=c5669d7ab78981f887e8a631f35864e81bb8b664  # stack, 2026-11-29
 loops=()
 while (( $# )); do
   case "$1" in
@@ -49,22 +43,20 @@ while (( $# )); do
     --all) implode_all=true ;;
     --keep) keep=true ;;
     --out) out="$2"; shift ;;
-    --core-old) CORE_OLD="$2"; shift ;;
-    --stack-old) STACK_OLD="$2"; shift ;;
     -h|--help) sed -n '2,/^set -uo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
-    onboard|reinstall|upgrade|remote) loops+=("$1") ;;
+    onboard|reinstall|remote) loops+=("$1") ;;
     *) echo "lifecycle: unknown argument: $1 (lifecycle --help)" >&2; exit 64 ;;
   esac
   shift
 done
-(( ${#loops[@]} )) || loops=(onboard reinstall upgrade remote)
-command -v pmm >/dev/null || { echo "lifecycle: needs pmm (ppm install core/pmm)" >&2; exit 1; }
+(( ${#loops[@]} )) || loops=(onboard reinstall remote)
+command -v pmm >/dev/null || { echo "lifecycle: needs pmm (ppm install anfs/pmm)" >&2; exit 1; }
 
 IMAGE="${LIFECYCLE_IMAGE:-debian-13}"
 PREFIX="anfs-lc${ANFS_WORK_NUMBER:+-$ANFS_WORK_NUMBER}"
 # shellcheck disable=SC2206 # words, on purpose
 PMM_RUN_ARGS=(${LIFECYCLE_PMM_ARGS:---arch arm64 --cpus 4 --memory 6G --disk 40G})
-T_INSTALL="${LIFECYCLE_INSTALL_TIMEOUT:-3600}"   # an install, an upgrade, an implode
+T_INSTALL="${LIFECYCLE_INSTALL_TIMEOUT:-3600}"   # an install, an implode
 T_STEP="${LIFECYCLE_STEP_TIMEOUT:-900}"          # a guest's first boot, a pull, a copy
 T_CHECK="${LIFECYCLE_CHECK_TIMEOUT:-180}"        # a check
 SSH_CONFIG="${PMM_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/pmm}/ssh_config"
@@ -187,7 +179,7 @@ checks() {
   step "$loop" "check: no .list or anfs.conf left" "$T_CHECK" "$m" \
     'f=$(ls -d ~/.config/anfs/*.list ~/.config/anfs/anfs.conf 2>/dev/null); [ -z "$f" ] || { echo "$f"; exit 1; }'
   step "$loop" "check: anfs source show lcuser/anfs" "$T_CHECK" "$m" 'anfs source show lcuser/anfs'
-  # no `user` alias (core anfs-xyil): the old shape's `user` source is renamed by the upgrade
+  # no `user` alias (core anfs-xyil)
   step "$loop" "check: no organisation user, nothing installed as user/*" "$T_CHECK" "$m" '
     r=0; s=$(anfs source list --json); yq -p json -e ".[] | select(.source == \"user/anfs\")" <<<"$s" >/dev/null 2>&1 && { echo "a source user/anfs"; r=1; }
     [ ! -e ~/.local/share/anfs/sources/user ] || { echo "sources/user"; r=1; }
@@ -261,108 +253,6 @@ loop_reinstall() {
   checks reinstall "$m"
   fingerprint reinstall "$m" "$LC_OUT/reinstall-again.fp"
   lc_run reinstall "same result as the first onboard" "$T_CHECK" diff -u "$fp1" "$LC_OUT/reinstall-again.fp"
-}
-
-loop_upgrade() {
-  local m="$PREFIX-upgrade" pin
-  pin=$(lc_pin_env "$LC/pin" core=anfs-io/system stack=anfs-io/stack)
-  fresh upgrade "$m" || return 1
-  stage_guest upgrade "$m" || return 1
-  lc_run upgrade "git (as bp1 had)" "$T_STEP" groot "$m" "$LC_APT_GET update -q && DEBIAN_FRONTEND=noninteractive $LC_APT_GET install -y -q git" || return 1
-  # GitHub's core and stack as they were on 2026-11-29, served from bare repos in the guest; the
-  # clones' remotes stay GitHub's (git's environment config redirects them while $pin is set)
-  step upgrade "pin core and stack at ${CORE_OLD:0:7}, ${STACK_OLD:0:7}" "$T_STEP" "$m" '
-    set -e
-    mkdir -p $LC/pin
-    git clone -q --bare https://github.com/anfs-io/system $LC/pin/core.git
-    git -C $LC/pin/core.git update-ref refs/heads/main '"$CORE_OLD"'
-    git clone -q --bare https://github.com/anfs-io/stack $LC/pin/stack.git
-    git -C $LC/pin/stack.git update-ref refs/heads/main '"$STACK_OLD"'
-    git -C "$USRC_DIR" update-ref refs/heads/main refs/tags/old' || return 1
-  step upgrade "old: clone core (bp1's first install)" "$T_STEP" "$m" "$pin"'
-    git clone -q https://github.com/anfs-io/system ~/.local/share/anfs/sources/core' || return 1
-  # Old core cannot install itself on a fresh machine (bp1 was never fresh at that commit), so the
-  # run does what a person then would, each time install.sh stops on one of old core's own known
-  # failures (lifecycle.bash: lc_old_core_known), and runs it again: an info row each, never a
-  # snag, as both are fixed since. Any other failure, or the same one twice, fails the loop.
-  #   pcm-first  anfs install system wants pcm before its own packages put it there (core
-  #              0f664be): the person installs core/pcm
-  #   ui-reader  pcm 0.4.2 validates core/ui, whose allowed mount is core/nats's reader password,
-  #              and old core's system stack has no core/nats (anfs-cs1r): the person makes the
-  #              bus's user passwords as core/nats's post_install would (anfs_bus_nats_users, old
-  #              core's own function), not the whole bus: nats is not the old setup's
-  local rc known seen="" sfx=""
-  for _ in 1 2 3; do
-    LC_EXPECT="1 69" step upgrade "old: install.sh --repo lcuser$sfx" "$T_INSTALL" "$m" "$pin"'
-      bash ~/.local/share/anfs/sources/core/install.sh --repo "$USRC"'
-    rc=$?
-    (( rc == 0 )) && break
-    sfx=" (again)"
-    known=$(lc_old_core_known "$LC_STEP_LOG")
-    if [[ -z "$known" || " $seen " == *" $known "* ]]; then
-      # an exit LC_EXPECT made info is a failure here; lc_run recorded any other itself
-      local why="not old core's known one"
-      [[ -z "$known" ]] || why="$known again: the workaround did not hold"
-      (( rc != 1 && rc != 69 )) || lc_record upgrade "old: install.sh exit $rc" fail 0 "$why (log: $LC_STEP_LOG)"
-      return 1
-    fi
-    seen+=" $known"
-    case "$known" in
-      pcm-first)
-        lc_record upgrade "old core: anfs install system wants pcm first" info 0 "old core's own, fixed in core 0f664be: core/pcm by hand, install.sh again"
-        step upgrade "old: ppm install core/pcm (a person, then)" "$T_INSTALL" "$m" "$pin"'
-          ppm install core/pcm' || return 1 ;;
-      ui-reader)
-        lc_record upgrade "old core: pcm wants nats's reader for core/ui" info 0 "old core's own (pcm 0.4.2; fixed in pcm 0.16.2, anfs-cs1r): the bus's passwords made as core/nats would, install.sh again"
-        step upgrade "old: the bus's passwords, as core/nats makes them (a person, then)" "$T_CHECK" "$m" '
-          l=~/.local/share/anfs/sources/core/packages/anfs/home/.local/lib/anfs
-          source "$l/paths.sh" && source "$l/bus.sh" && anfs_bus_paths && anfs_bus_nats_users || exit 1
-          ls -l "$NATS_STATE_HOME/users"; [ -s "$NATS_STATE_HOME/users/reader" ]' || return 1 ;;
-    esac
-  done
-  (( rc == 0 )) || { lc_record upgrade "old: install.sh" fail 0 "still failing after 3 runs (log: $LC_STEP_LOG)"; return 1; }
-  step upgrade "old: anfs install lc-base" "$T_INSTALL" "$m" "$pin"'
-    anfs install -y lc-base'
-  step upgrade "old: core and stack still at the pinned commits" "$T_CHECK" "$m" '
-    s=~/.local/share/anfs/sources
-    echo "core $(git -C $s/core rev-parse HEAD) stack $(git -C $s/stack rev-parse HEAD)"
-    [ "$(git -C $s/core rev-parse HEAD)" = '"$CORE_OLD"' ] && [ "$(git -C $s/stack rev-parse HEAD)" = '"$STACK_OLD"' ]'
-  step upgrade "old: what it is (versions, lists, packages)" "$T_CHECK" "$m" '
-    anfs --version; ppm --version; ls -la ~/.config/anfs; ppm list; anfs source list' &&
-    cp "$LC_STEP_LOG" "$LC_OUT/upgrade-old.txt"
-
-  # Time passes: GitHub has main again (no $pin from here on), and the user source's main moves
-  # to its new shape, as the person's push would
-  step upgrade "lcuser's main moves to its new shape" "$T_CHECK" "$m" \
-    'git -C "$USRC_DIR" update-ref refs/heads/main refs/tags/new'
-  # bp1's way, 2026-12-16 (docs anfs-jw4h, Log)
-  step upgrade "upgrade: back up ~/.config/anfs" "$T_CHECK" "$m" \
-    'rm -rf ~/anfs-upgrade-backup && mkdir ~/anfs-upgrade-backup && cp -aL ~/.config/anfs ~/anfs-upgrade-backup/'
-  step upgrade "upgrade: git pull each source" "$T_STEP" "$m" '
-    r=0
-    for d in ~/.local/share/anfs/sources/*/; do echo "== $d"; git -C "$d" pull --ff-only || r=1; done
-    exit $r'
-  # the pulled core is the organisations': the old lists and checkouts move onto them once
-  # (user.yml to machine.yml, sources/core to sources/anfs/kernel, sources/lcuser to
-  # sources/lcuser/anfs, the links following)
-  step upgrade "upgrade: anfs organization migrate" "$T_STEP" "$m" 'anfs organization migrate'
-  step upgrade "upgrade: install.sh --skip-deps --no-shell --repo" "$T_INSTALL" "$m" \
-    'bash ~/.local/share/anfs/sources/anfs/kernel/install.sh --skip-deps --no-shell --repo "$USRC"'
-  step upgrade "upgrade: install.sh again (a rerun)" "$T_INSTALL" "$m" \
-    'bash ~/.local/share/anfs/sources/anfs/kernel/install.sh --skip-deps --no-shell --repo "$USRC"'
-  step upgrade "upgrade: ppm upgrade" "$T_INSTALL" "$m" 'ppm upgrade'
-  step upgrade "upgrade: anfs install lc-base (stack/1password)" "$T_INSTALL" "$m" 'anfs install -y lc-base'
-  checks upgrade "$m"
-  step upgrade "check: anfs/kernel and anfs/extensions at origin/main" "$T_CHECK" "$m" '
-    r=0; for s in anfs/kernel anfs/extensions; do d=~/.local/share/anfs/sources/$s
-      echo "$s $(git -C $d rev-parse --short HEAD) origin/main $(git -C $d rev-parse --short origin/main)"
-      [ "$(git -C $d rev-parse HEAD)" = "$(git -C $d rev-parse origin/main)" ] || r=1; done; exit $r'
-  step upgrade "check: anfs and ppm are main's versions" "$T_CHECK" "$m" '
-    s=~/.local/share/anfs/sources/anfs/kernel/packages; r=0
-    for t in anfs ppm; do v=$(yq .version $s/$t/package.yml); o=$($t --version); echo "$t: main $v, runs $o"
-      grep -qw "$v" <<<"$o" || r=1; done; exit $r'
-  step upgrade "check: no pre-psm skill dirs in ~/.claude/skills" "$T_CHECK" "$m" '
-    d=$(find ~/.claude/skills -mindepth 1 -maxdepth 1 ! -type l 2>/dev/null); [ -z "$d" ] || { echo "$d"; exit 1; }'
 }
 
 loop_remote() {

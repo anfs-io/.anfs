@@ -14,8 +14,8 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
   git hooks themselves are core's: core AGENTS.md, "Git hooks"; `packages/dev/README.md`). Its `tests/` hold
   the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
   `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org; and
-  `lifecycle`, the onboard, implode, upgrade and hands-off loops on pmm debian-13 guests
-  (`LIFECYCLE.md`, with `fixtures/lifecycle`, a user source in its old and new shapes).
+  `lifecycle`, the onboard, implode and hands-off loops on pmm debian-13 guests
+  (`LIFECYCLE.md`, with `fixtures/lifecycle`, a user source).
 - `containers/anfs-test-debian`, `containers/anfs-test-fedora` — the Linux test boxes, pcm services
 - `machines/anfs-test-macos` — the macOS test box, a pmm machine; `images/anfs-test-macos`
   is its image, and `images/anfs-dev` a Debian image with the toolkit installed. Both
@@ -40,9 +40,6 @@ What this package's hooks did is there now:
   replacing the root `release.yml`;
 - patch bumps: anfs/core's pre-push piece, only where a repo asks (`git config anfs.bump patch`:
   stack and your own repo, if you want them bumped).
-
-dev 0.5.0 ships no hooks. A repo still on the old `~/.config/git/ppm-hooks` is moved to the runner
-by `anfs hook install <repo>` (and by `agm work new` for a job's worktrees).
 
 ## The Round Trips and the Test Boxes
 
@@ -87,9 +84,9 @@ The lifecycle loops, on fresh pmm `debian-13` arm64 guests (`packages/dev/tests/
 commands, the durations, what a run leaves):
 
 ```
-packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [onboard|reinstall|upgrade|remote...]
+packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [onboard|reinstall|remote...]
     # onboard (curl | bash --repo, the stack), reinstall (implode, what it left, onboard again),
-    # upgrade (core and stack at 2026-11-29, then bp1's path), remote (over ssh, no sudo: each
+    # remote (over ssh, no sudo: each
     # need reported as exit 77, never prompted); a pass/fail table with times, and the snags
 ```
 

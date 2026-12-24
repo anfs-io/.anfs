@@ -48,15 +48,12 @@ CLI_DESCRIPTION="git hooks: core's hook runner wired into repos, one repo at a t
 # "Where the library is"): a checkout's, so a pull of core changes every wired repo's hooks at once,
 # or Homebrew's <prefix>/lib/anfs, the same path across upgrades
 HOOKS_RUNNER="$ANFS_LIB_INSTALLED/git-hooks"
-# anfs-dev/dev's hooks before core had a runner: a repo pointed there is moved here
-HOOKS_OLD="$XDG_CONFIG_HOME/git/ppm-hooks"
 
 cli_cmd status "Which repos are wired: REPO PATH HOOKS
 
-Without names: ANFS_HOOKS_REPOS's. HOOKS is wired, not wired, the old
-hooks (anfs-dev/dev's: install moves it), missing (a runner where core
-no longer is: no hook runs; install moves it), another runner or the
-repo's own core.hooksPath." \
+Without names: ANFS_HOOKS_REPOS's. HOOKS is wired, not wired, missing
+(a runner where core no longer is: no hook runs; install moves it),
+another runner or the repo's own core.hooksPath." \
   --arg "[repo...]" --table "REPO:repo PATH:path HOOKS:hooks" --grant read
 cli_cmd install "Point each repo's own core.hooksPath at core's hook runner
 
@@ -64,7 +61,7 @@ A repo is a source's id (anfs/kernel), a label one organisation alone
 has (kernel) or a path; without names, ANFS_HOOKS_REPOS's.
 A repo with a core.hooksPath of its own is left alone. Never global." \
   --arg "[repo...]" --example "anfs hook install anfs/kernel anfs/extensions"
-cli_cmd uninstall "Unset it again, only where it is the runner's (or the old hooks', or a missing runner's)" --arg "[repo...]"
+cli_cmd uninstall "Unset it again, only where it is the runner's (or a missing runner's)" --arg "[repo...]"
 cli_standard
 
 cli_help_epilogue() {
@@ -113,7 +110,6 @@ _hooks_state() {
   cur=$(git -C "$dir" config --local --get core.hooksPath 2>/dev/null || true)
   if [[ -z "$cur" ]]; then REPLY="not wired"
   elif [[ "$cur" == "$HOOKS_RUNNER" ]]; then REPLY=wired
-  elif [[ "$cur" == "$HOOKS_OLD" ]]; then REPLY="the old hooks"
   # a runner where core no longer is (core moved: anfs-mku3m): git runs no hook there, silently
   elif [[ "${cur%/}" == */lib/anfs/git-hooks && ! -d "$cur" ]]; then REPLY="missing: $cur"
   # another library's runner (an earlier install's, such as ~/.local/lib/anfs): install moves it
@@ -142,8 +138,7 @@ cmd_install() {
       "its own: "*) anfs_item "$r" skipped "it has a core.hooksPath of its own (${REPLY#its own: })" ;;
       *)
         if git -C "$d" config --local core.hooksPath "$HOOKS_RUNNER" 2>/dev/null; then
-          if [[ "$REPLY" == "the old hooks" ]]; then anfs_item "$r" moved "from anfs-dev/dev's hooks to the runner"
-          elif [[ "$REPLY" == "another runner: "* ]]; then anfs_item "$r" moved "from ${REPLY#another runner: } to $(anfs_display "$HOOKS_RUNNER")"
+          if [[ "$REPLY" == "another runner: "* ]]; then anfs_item "$r" moved "from ${REPLY#another runner: } to $(anfs_display "$HOOKS_RUNNER")"
           elif [[ "$REPLY" == "missing: "* ]]; then anfs_item "$r" moved "from $(anfs_display "${REPLY#missing: }") (not there) to $(anfs_display "$HOOKS_RUNNER")"
           else anfs_item "$r" wired "core.hooksPath $(anfs_display "$HOOKS_RUNNER")"; fi
         else
@@ -160,7 +155,7 @@ cmd_uninstall() {
   while IFS=$'\t' read -r r d; do
     _hooks_state "$d"
     case "$REPLY" in
-      wired|"the old hooks"|"missing: "*)
+      wired|"missing: "*)
         if git -C "$d" config --local --unset core.hooksPath 2>/dev/null; then anfs_item "$r" removed "core.hooksPath unset"
         else anfs_item "$r" failed "could not write its .git/config (read-only?)"; fi ;;
       *) anfs_item "$r" skipped "$REPLY" ;;

@@ -11,7 +11,7 @@ libraries.
 | `anfs tool check <package>...` | the standard's mechanical rules: CHECK STATUS DETAIL (the anfs-tool skill has the rest) |
 | `anfs tool bench [package...]` | the benchmark set a release's gate times (core's `lib/anfs/bench.sh`: each tool's `-h`, a package's `bench/run`), by hand: its rows on stdout and only they, BENCHMARK SIZE MS (piped, TSV to redirect; `--header` a first line of the keys; `--json`); on stderr each row against the last release's of this host (`vrm perf anfs --last`): over +20% warn, over +100% fail (exit 1). Writes nothing but its fixtures (`~/.cache/anfs/bench`): a history is appended by its release alone (vrm's freeze). No package: the kernel's, minutes; `--sizes 1000` for a quick one |
 | `anfs callback list` | who listens to which tool's callbacks (core's `lib/anfs/callbacks.sh`) |
-| `anfs hook status\|install\|uninstall [repo...]` | core's git hook runner wired into a repo through its own `core.hooksPath`, never the global one; a repo is a source's id (`anfs/kernel`), a label one organisation alone has, or a path; `ANFS_HOOKS_REPOS` (in `anfs.local.env`) the repos it wires when none is named; a repo with a hooksPath of its own is left alone, one on dev 0.4's `~/.config/git/ppm-hooks`, or on a runner no longer there (status: missing; core moved), is moved |
+| `anfs hook status\|install\|uninstall [repo...]` | core's git hook runner wired into a repo through its own `core.hooksPath`, never the global one; a repo is a source's id (`anfs/kernel`), a label one organisation alone has, or a path; `ANFS_HOOKS_REPOS` (in `anfs.local.env`) the repos it wires when none is named; a repo with a hooksPath of its own is left alone, one on a runner no longer there (status: missing; core moved) is moved |
 
 Jobs (one piece of work in its own git worktrees) are agm's: `agm work`, core's
 `packages/agm/README.md`.
@@ -59,5 +59,3 @@ needs a VM.
 
 They are core's now: the runner `~/.local/lib/anfs/git-hooks`, wired into a repo by `anfs hook
 install <repo>` (anfs/dev), and each package's piece in `~/.local/lib/anfs.d/<package>/hooks/`.
-Upgrading from dev 0.4.0 takes its hooks (`~/.config/git/ppm-hooks`) away; run `anfs hook
-install <repo>` for each repo that used them, which moves it to the runner.

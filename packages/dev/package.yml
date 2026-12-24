@@ -1,4 +1,4 @@
-version: 0.8.0
+version: 0.9.0
 author: rjayroach
 description: "For building the toolkit: anfs tool, callback and hook"
 # A builder's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
@@ -9,9 +9,6 @@ description: "For building the toolkit: anfs tool, callback and hook"
 depends:
   # builds anfsd (anfs-io/runtime's go/); anfs/go
   - go
-# anfs hook (~/.local/bin/anfs-hook) moved here from anfs/anfs (anfs-x11ls): a host with anfs/anfs's
-# link has it taken over and off anfs/anfs's tracker (that path only)
-replaces: [anfs/anfs]
 # bats runs the toolkit's tests (moved from anfs/node's mise toml: anfs-k61py, anfs needs no mise)
 brew:
   macos: [bats-core]

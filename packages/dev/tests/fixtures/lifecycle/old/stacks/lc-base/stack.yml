@@ -1,3 +1,0 @@
-version: 0.1.0
-description: lcuser's base, as bp1's backplane was on 2026-11-29 (stack/op, later stack/1password)
-packages: [stack/claude, stack/fnox, stack/op, user/anfs, user/hello]

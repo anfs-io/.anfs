@@ -1,7 +1,6 @@
 # The lifecycle loops' host-side logic (sourced by `lifecycle`; tested by lifecycle.bats with no
 # VM): the results table, snags, step timing, the guest-state diff that says what implode left,
-# the sudo request a hands-off run reports, the git config that pins GitHub's repos to old
-# commits, and the user source fixture built into a git repo.
+# the sudo request a hands-off run reports, and the user source fixture built into a git repo.
 #
 # Nothing here starts a machine. LC_OUT is the run's directory: results.tsv (loop, step, result,
 # seconds, note), snags.txt (one line per snag, ready to file), and a log per step.
@@ -85,20 +84,6 @@ lc_last_line() {
 
 # lc_mtime <file>: its modification time, in epoch seconds (GNU stat, else BSD's)
 lc_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
-
-# lc_old_core_known <log>: which of old core's (00c99a7's) own failures on a fresh machine the log
-# shows, that a person then worked around; nothing (status 1) for any other. Both fixed since.
-#   pcm-first  anfs install system wants pcm before its own packages put it there (core 0f664be)
-#   ui-reader  pcm validates core/ui, whose allowed mount is core/nats's reader password file,
-#              and old core's system stack has no core/nats to make it (anfs-cs1r, pcm 0.16.2)
-lc_old_core_known() {
-  local l
-  l=$(cat "$1" 2>/dev/null) || return 1
-  if grep -q "pcm is not installed, and the stack has containers" <<<"$l"; then echo pcm-first
-  elif grep -Eq "allowed mount '[^']*/nats/users/reader'.* does not exist" <<<"$l"; then echo ui-reader
-  else return 1
-  fi
-}
 
 # lc_run <loop> <step> <seconds> <cmd...>: runs the command under a timeout, stdin from
 # /dev/null, its output to the step's log; records pass, fail (exit N: the log's last line) or
@@ -336,31 +321,9 @@ lc_sudo_request() {
   fi
 }
 
-# --- Upgrade from old: GitHub's repos pinned to old commits ---
-
-# lc_pin_env <dir> <name>=<github path>...: export lines that send every fetch of
-# github.com/<path> (https or ssh, with or without .git) to the bare repo <dir>/<name>.git,
-# through git's environment config (GIT_CONFIG_COUNT): no file is written, and once the variables
-# are gone the same remotes fetch GitHub again, as a host's would after time passed
-lc_pin_env() {
-  local dir="$1" i=0 pair name path url
-  shift
-  for pair in "$@"; do
-    name="${pair%%=*}" path="${pair#*=}"
-    for url in "https://github.com/$path" "https://github.com/$path.git" \
-               "git@github.com:$path" "git@github.com:$path.git"; do
-      printf 'export GIT_CONFIG_KEY_%d=%q GIT_CONFIG_VALUE_%d=%q\n' \
-        "$i" "url.$dir/$name.git.insteadOf" "$i" "$url"
-      i=$((i + 1))
-    done
-  done
-  printf 'export GIT_CONFIG_COUNT=%d\n' "$i"
-}
-
 # --- The user source ---
 
-# lc_build_user_source <fixtures/lifecycle> <out.git>: a bare repo whose first commit is old/
-# (tag old) and second new/ (tag new, main)
+# lc_build_user_source <fixtures/lifecycle> <out.git>: a bare repo of the fixture, one commit on main
 lc_build_user_source() {
   local fx="$1" out="$2" w
   w=$(mktemp -d "${TMPDIR:-/tmp}/lc-user.XXXXXX") || return 1
@@ -369,13 +332,8 @@ lc_build_user_source() {
     export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
     g() { git -C "$w" -c user.name=lifecycle -c user.email=lifecycle@localhost "$@"; }
     git init -q -b main "$w"
-    cp -R "$fx/old/." "$w/"
-    g add -A && g commit -q -m "lcuser: the shape before YAML lists (user.list, anfs.conf, stack/op)"
-    g tag old
-    find "$w" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-    cp -R "$fx/new/." "$w/"
+    cp -R "$fx/." "$w/"
     g add -A && g commit -q -m "lcuser: organization.yml, anfs.env, anfs/1password, a skill"
-    g tag new
     rm -rf "$out"
     git clone -q --bare "$w" "$out"
   )

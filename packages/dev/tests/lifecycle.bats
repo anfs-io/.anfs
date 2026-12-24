@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # The lifecycle loops' host-side logic (lifecycle.bash), with no VM: the table, steps and their
-# timeouts, snags, the state diff that says what implode left, the sudo request, the GitHub pin,
-# the user source fixture. The loops themselves run on a host with pmm (LIFECYCLE.md).
+# timeouts, snags, the state diff that says what implode left, the sudo request, the user source
+# fixture. The loops themselves run on a host with pmm (LIFECYCLE.md).
 
 # not <command>: succeeds when it fails (a bare ! fails a test only as its last line)
 not() { ! "$@"; }
@@ -96,17 +96,6 @@ setup() {
   # a step that printed to its end says nothing of the kind
   LC_QUIET_MIN=60 lc_run l "busy" 10 bash -c 'echo done' 2>/dev/null
   not grep -q "busy.*quiet" "$LC_OUT/results.tsv"
-}
-
-@test "lc_old_core_known: old core's own failures a person worked around, by their log" {
-  printf '%s\n' "anfs install system" "anfs: pcm is not installed, and the stack has containers (ppm install core/pcm)" > "$T/a.log"
-  [ "$(lc_old_core_known "$T/a.log")" = pcm-first ]
-  printf '%s\n' "pcm: core/ui: compose.yml: allowed mount '\${HOME}/.local/state/nats/users/reader' (/home/pmm/.local/state/nats/users/reader) does not exist" > "$T/b.log"
-  [ "$(lc_old_core_known "$T/b.log")" = ui-reader ]
-  echo "something else broke" > "$T/c.log"
-  run lc_old_core_known "$T/c.log"
-  [ "$status" -eq 1 ]
-  [ -z "$output" ]
 }
 
 @test "lc_warnings: a tool's warning is a snag; Homebrew's own is not" {
@@ -305,56 +294,29 @@ EOF
   [ -z "$(lc_sudo_request "$T/e")" ]
 }
 
-@test "lc_pin_env: GitHub's core and stack fetch from local bare repos, in every URL form" {
-  for r in core stack; do
-    git init -q -b main "$T/seed-$r"
-    git -C "$T/seed-$r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$r"
-    git clone -q --bare "$T/seed-$r" "$T/pin/$r.git"
-  done
-  eval "$(lc_pin_env "$T/pin" core=anfs-io/system stack=anfs-io/stack)"
-  [ "$GIT_CONFIG_COUNT" -eq 8 ]
-  want=$(git -C "$T/pin/core.git" rev-parse main)
-  for url in https://github.com/anfs-io/system https://github.com/anfs-io/system.git \
-             git@github.com:anfs-io/system git@github.com:anfs-io/system.git; do
-    [ "$(timeout 20 git ls-remote "$url" refs/heads/main </dev/null | cut -f1)" = "$want" ]
-  done
-  [ "$(timeout 20 git ls-remote https://github.com/anfs-io/stack refs/heads/main </dev/null | cut -f1)" = "$(git -C "$T/pin/stack.git" rev-parse main)" ]
-  # a clone keeps GitHub's URL as its remote: unpinned, it fetches GitHub again
-  timeout 20 git clone -q https://github.com/anfs-io/system "$T/clone" </dev/null
-  [ "$(git -C "$T/clone" config remote.origin.url)" = https://github.com/anfs-io/system ]
-}
-
-@test "lc_build_user_source: old/ then new/, tagged, main on new, modes kept" {
+@test "lc_build_user_source: the fixture, one commit on main, modes kept" {
   lc_build_user_source "$BATS_TEST_DIRNAME/fixtures/lifecycle" "$T/lcuser.git"
   b="$T/lcuser.git"
-  [ "$(git -C "$b" rev-parse main)" = "$(git -C "$b" rev-parse new)" ]
-  [ "$(git -C "$b" rev-parse new~1)" = "$(git -C "$b" rev-parse old)" ]
-  git -C "$b" cat-file -e old:packages/anfs/home/.config/anfs/user.list
-  git -C "$b" cat-file -e old:packages/anfs/home/.config/anfs/anfs.conf
-  not git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.list 2>/dev/null
-  git -C "$b" cat-file -e new:organization.yml
-  not git -C "$b" cat-file -e new:packages/anfs/home/.config/anfs/user.yml 2>/dev/null
-  git -C "$b" show old:stacks/lc-base/stack.yml | grep -q stack/op
-  git -C "$b" show new:stacks/lc-base/stack.yml | grep -q anfs/1password
-  git -C "$b" ls-tree new packages/hello/home/.local/bin/lc-hello | grep -q '^100755'
+  [ "$(git -C "$b" rev-list --count main)" -eq 1 ]
+  git -C "$b" cat-file -e main:organization.yml
+  git -C "$b" cat-file -e main:packages/anfs/home/.config/anfs/anfs.env
+  not git -C "$b" cat-file -e main:packages/anfs/home/.config/anfs/user.yml 2>/dev/null
+  git -C "$b" show main:stacks/lc-base/stack.yml | grep -q anfs/1password
+  git -C "$b" ls-tree main packages/hello/home/.local/bin/lc-hello | grep -q '^100755'
   # it names itself lcuser, and its default source is where the loops serve it in the guest, as a
   # git URL: a bare repo's path would be linked as a local source with no files (the onboard loop's
   # first run)
-  [ "$(git -C "$b" show new:organization.yml | yq -r '.name')" = lcuser ]
-  [ "$(git -C "$b" show new:organization.yml | yq -r '.sources.anfs.origin')" = file:///var/tmp/anfs-lifecycle/lcuser.git ]
-  git -C "$b" show old:packages/anfs/home/.config/anfs/user.list | grep -qxF 'file:///var/tmp/anfs-lifecycle/lcuser.git user'
-  # old core registers --repo under the alias user (install_repo, PPM_USER_REPO_ALIAS): the old
-  # list and stack name it so, or a rerun of install.sh finds no user/anfs
-  git -C "$b" show old:stacks/lc-base/stack.yml | grep -qF 'user/anfs, user/hello]'
+  [ "$(git -C "$b" show main:organization.yml | yq -r '.name')" = lcuser ]
+  [ "$(git -C "$b" show main:organization.yml | yq -r '.sources.anfs.origin')" = file:///var/tmp/anfs-lifecycle/lcuser.git ]
   # and the loops pass --repo that same URL (install.sh finds the repo's alias by it)
   grep -qF "USRC_DIR=\$LC/lcuser.git; USRC=file://\$USRC_DIR" "$BATS_TEST_DIRNAME/lifecycle"
 }
 
 @test "the fixture's YAML parses" {
   command -v yq >/dev/null || skip "no yq"
-  for f in "$BATS_TEST_DIRNAME"/fixtures/lifecycle/*/stacks/*/stack.yml \
-           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/*/packages/*/package.yml \
-           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/new/organization.yml; do
+  for f in "$BATS_TEST_DIRNAME"/fixtures/lifecycle/stacks/*/stack.yml \
+           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/packages/*/package.yml \
+           "$BATS_TEST_DIRNAME"/fixtures/lifecycle/organization.yml; do
     yq -e '.' "$f" >/dev/null
   done
 }
@@ -394,8 +356,11 @@ EOF
 @test "lifecycle: --help, an unknown argument is 64, no pmm is 1" {
   run "$BATS_TEST_DIRNAME/lifecycle" --help
   [ "$status" -eq 0 ]
-  [[ "$output" == *"onboard"*"reinstall"*"upgrade"*"remote"* ]]
+  [[ "$output" == *"onboard"*"reinstall"*"remote"* ]]
+  [[ "$output" != *upgrade* ]]
   run "$BATS_TEST_DIRNAME/lifecycle" sideways
+  [ "$status" -eq 64 ]
+  run "$BATS_TEST_DIRNAME/lifecycle" upgrade
   [ "$status" -eq 64 ]
   PATH="$(dirname "$(command -v bash)"):/usr/bin:/bin" run "$BATS_TEST_DIRNAME/lifecycle" onboard
   [ "$status" -eq 1 ]
