@@ -1,9 +1,12 @@
 # The macOS test box (pmm up anfs-test-macos, roundtrip-macos): a machine from the anfs-test-macos image with the
 # host's sources at /src/<org>/..., read-only, so a box tests the working tree.
-version: 0.2.1
+version: 0.2.2
 # its name since before pmm 0.11, which would name it anfs-dev-anfs-test-macos (anfs-j9p7):
 # roundtrip-macos uses this one
 name: anfs-test-macos
 description: macOS test box for anfs installs
 image: anfs-test-macos
+# the base leaves ~9G free of 41G, too little for the Xcode Command Line Tools install.sh's Homebrew
+# installs (PackageKit: "not enough space"); macOS 27 grows its APFS container to the disk itself
+disk: 80G
 volumes: ["${ANFS_SOURCES_HOME}/*:/src:ro"]    # each organisation's sources, as /src/<org>/<name> in the guest
