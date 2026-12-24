@@ -20,7 +20,7 @@
 # only require that the failure is reported and that implode leaves nothing behind.
 #
 # The VM is recreated from the image's build for every run, with a frozen copy of the source repos
-# from $ROUNDTRIP_SRC_ROOT (a job's directory under `agm work run`, by default the directory this
+# from $ROUNDTRIP_SRC_ROOT (a job's directory under `agm job run`, by default the directory this
 # anfs checkout is in; of anfs/kernel, anfs/extensions and anfs/anfs, the installed source where it has none) mounted read-only at /src/<subdir> (anfs/kernel: one tart
 # share per organisation, /src/<org>, as tart's shares are flat), and only those
 # listed as the box's sources.
@@ -53,7 +53,7 @@ if ! mkdir "$lock" 2>/dev/null; then
   rm -rf "$lock"
   mkdir "$lock"
 fi
-echo "$$ job=${ANFS_WORK_JOB:-none} since $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock/holder"
+echo "$$ job=${ANFS_JOB_NAME:-none} since $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock/holder"
 
 copy=$(mktemp -d "${TMPDIR:-/tmp}/anfs-roundtrip-macos.XXXXXX")
 trap 'rm -rf "$copy" "$lock"' EXIT

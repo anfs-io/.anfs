@@ -17,7 +17,7 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
 - **The words**: use the glossaries' terms, never a word they avoid: consumers' in
   `kernel/docs/concepts/glossary.md`, developers' in `docs/GLOSSARY.md` (each term in one). A new or
   changed term goes through the `domain-modeling` skill, settled by the person.
-- **Work** happens on a branch, in a job's worktrees (`~/work/<job>`): every repository's
+- **Work** happens on a branch, in a job's worktrees (`~/.local/share/anfs/jobs/<job>`): every repository's
   default branch is guarded (agm's guard: the `agm` skill).
 - **What a person uses ships as the command, then its ui** (the person, 2026-12-22): build the
   feature in the CLI first (the tool's commands, tested), then the ui plugin on top of it, which
@@ -28,6 +28,6 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   message send --to anfs --kind report`; anfs-tu6kr, anfs-iwpr3) is the coordinator's: the `bug-fix` skill (anfs-k3ehi). A fix's suite is its repo's: the kernel's
   AGENTS.md, Testing ("A fix's suite"); the extensions' and anfs/anfs's, the package's own
   `bats packages/<name>/tests </dev/null`. Work the coordinator briefs is merged by
-  its agents (`git merge --ff-only`) under the person's standing go; a run's landing (`agm work
+  its agents (`git merge --ff-only`) under the person's standing go; a run's landing (`agm job
   merge <job>`, anfs-591ku) follows this space's `anfsd.approvals` (`merge: person`); push stays
   the person's.

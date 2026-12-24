@@ -21,7 +21,7 @@
 # The box starts from a `bootstrap` snapshot: Homebrew, yq and mise already brewed (the
 # software install.sh owns and implode keeps), passwordless sudo for `owner`, and nothing of
 # anfs's. It is built on first use. The source repos are copied from $ROUNDTRIP_SRC_ROOT (one directory
-# per source, mounted at /src/<subdir>, e.g. /src/anfs/kernel: `agm work run <job>` sets it to the
+# per source, mounted at /src/<subdir>, e.g. /src/anfs/kernel: `agm job run <job>` sets it to the
 # job's directory; by default the directory this anfs checkout is in) and
 # mounted read-only, so a run tests one consistent snapshot of the working tree while editing goes
 # on. Of anfs/kernel, anfs/extensions and anfs/anfs, a root without one gets the installed source
@@ -53,8 +53,8 @@ installs=("$@")
 # implode keeps it, so that a later `anfs implode --all` still knows what install.sh added.
 IGNORE_RE='^\./(\.cache|\.local|\.local/share|\.local/state|\.config|\.ssh|\.ssh/known_hosts|\.bash_history|\.config/ruby|\.config/ruby/default-gems)$|^\./(\.cache/(Homebrew|mise|aube|sigstore-rust)|\.homebrew|\.npm|\.rustup|\.cargo|\.local/share/(mise|containers)|\.cache/containers|\.local/state/mise|\.local/state/anfs|\.config/mise|spaces)(/|$)'
 
-# The box's name: the harness's, which carries the job's number under `agm work run`
-box_name="anfs-test-$distro${ANFS_WORK_NUMBER:+-$ANFS_WORK_NUMBER}"
+# The box's name: the harness's, which carries the job's number under `agm job run`
+box_name="anfs-test-$distro${ANFS_JOB_NUMBER:+-$ANFS_JOB_NUMBER}"
 podman_x() { podman exec -u root "$box_name" "$@"; }
 
 build_bootstrap() {

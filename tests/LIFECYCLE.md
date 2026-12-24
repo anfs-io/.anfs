@@ -59,7 +59,7 @@ Testing a job's unpushed trees instead of GitHub's main (`install.sh --sources`,
 do):
 
 ```bash
-agm work run <job> anfs -- tests/lifecycle --local onboard reinstall
+agm job run <job> anfs -- tests/lifecycle --local onboard reinstall
 ```
 
 ## What a run leaves

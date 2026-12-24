@@ -74,7 +74,7 @@ podman machine cannot start (the check is that pcm reports it and implode leaves
   another source's, a container, a skill, and two spaces.
 - The round trip starts from a `bootstrap` snapshot (Homebrew, yq, mise; passwordless sudo),
   built on first use, and tests a copy of the checkouts in `ROUNDTRIP_SRC_ROOT`: a job's directory
-  under `agm work run`, by default the directory the running anfs checkout is in. Of core,
+  under `agm job run`, by default the directory the running anfs checkout is in. Of core,
   stack and anfs, one the root does not hold is the installed source (`roundtrip-sources`).
 - Anything the diff reports is a tool writing outside its own directories, or an implode missing
   it. What implode keeps on purpose (Homebrew and its caches, mise's tools, podman's storage,

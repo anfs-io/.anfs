@@ -53,7 +53,7 @@ done
 command -v pmm >/dev/null || { echo "lifecycle: needs pmm (ppm install anfs/pmm)" >&2; exit 1; }
 
 IMAGE="${LIFECYCLE_IMAGE:-debian-13}"
-PREFIX="anfs-lc${ANFS_WORK_NUMBER:+-$ANFS_WORK_NUMBER}"
+PREFIX="anfs-lc${ANFS_JOB_NUMBER:+-$ANFS_JOB_NUMBER}"
 # shellcheck disable=SC2206 # words, on purpose
 PMM_RUN_ARGS=(${LIFECYCLE_PMM_ARGS:---arch arm64 --cpus 4 --memory 6G --disk 40G})
 T_INSTALL="${LIFECYCLE_INSTALL_TIMEOUT:-3600}"   # an install, an implode

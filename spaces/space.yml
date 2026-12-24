@@ -44,7 +44,7 @@ psm:
     - anfs/project-eval
     # a bug report fixed by the coordinator (the session that holds this space's coordinator,
     # agm session show anfs): a report is a message (agm message ls); a subagent in a job, the suite,
-    # dsm, landed with agm work merge (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
+    # dsm, landed with agm job merge (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
     - anfs/bug-fix
     - repo: vercel-labs/agent-skills
       skills:
