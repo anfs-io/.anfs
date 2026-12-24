@@ -42,8 +42,8 @@ skills:
   - anfs/anfs-ui-page
   - anfs/project-eval
   # a bug report fixed by the coordinator (the person's session at this space's root, or
-  # anfs/coordinator): a subagent in a job, the suite, dsm, the merge asked in the inbox
-  # (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
+  # anfs/coordinator): a report is a message (agm message ls); a subagent in a job, the suite,
+  # dsm, landed with agm work merge (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
   - anfs/bug-fix
   - repo: vercel-labs/agent-skills
     skills:
@@ -75,9 +75,9 @@ mcp:
     url: http://localhost:8000/mcp
     headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
 # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
-# step of land: is an approval in `anfs inbox`: merge (a fast-forward of the job's branch into the
-# live source), then install (ppm install of the installed packages it changed); anfsd performs
-# what the person gives. Push stays by hand. approvals:
+# step of land: is an approval, a message for the person (`agm message ls --to person`): merge (a
+# fast-forward of the job's branch into the live source), then install (ppm install of the
+# installed packages it changed); anfsd performs what the person gives. Push stays by hand. approvals:
 # says who answers each step, and is in force only once the person accepts it at a terminal
 # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
 approvals: {merge: person, install: person, push: person}
