@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Standalone Linux test harness for the anfs toolkit: needs only podman and bash.
 #
-# Frozen copy of ppm/dev's `ppm container`, cut loose from ppm's libs so the anfs refactor cannot
-# break the thing that tests it. It knows nothing about ppm: it mounts host source repos read-only
+# The boxes pcm runs (containers/anfs-test-<distro>), built and run without pcm or ppm's libs, so
+# changing anfs cannot break the thing that tests it. It knows nothing about ppm: it mounts host source repos read-only
 # at /src/<subdir> (anfs/kernel, <org>/anfs: the sources dir's layout) and runs commands as a test
 # user. What a test does with those mounts (linking them into a tool's data dir, running
 # install.sh) belongs to the test scripts next to this file.

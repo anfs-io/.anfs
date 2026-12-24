@@ -3,7 +3,7 @@
 Install this package when you are building the toolkit rather than using it: a consumer's
 machine has none of it, so its `anfs -h` stays short (anfs-x11ls). It adds the builder's commands,
 each an `anfs-<name>` that `anfs <name>` runs (core AGENTS.md, "From packages"), on core's
-libraries, and commands for testing installs on machines you can throw away.
+libraries.
 
 | Command | What |
 | --- | --- |
@@ -21,9 +21,6 @@ anfs source update anfs/anfs   # the organisation anfs's default source (anfs-io
 ppm install anfs/dev
 ```
 
-`ppm container`, `ppm vm` and `ppm user` are ppm commands, extensions in `~/.local/lib/ppm.d/dev/` (one directory link, core's "Linking"). Run any of them for its usage.
-What follows is what each one is for and when to reach for it.
-
 ## Working on the toolkit
 
 Work on the toolkit is done in jobs (`agm work`, anfs/agm), never in the checkouts under
@@ -37,68 +34,26 @@ The tests of this package: `bats packages/dev/tests/<file>.bats </dev/null`. The
 core checkout: `$ANFS_CORE_DIR`, else the `core` beside this checkout (a job's layout), else the
 installed one (`~/.local/share/anfs/sources/anfs/kernel`).
 
-## Three Ways to Test an Install
+## The Test Boxes
 
-ppm's riskiest code is the part that runs once, on a machine that has nothing: prerequisites,
-Homebrew, the first stow. That is exactly the code you cannot test on your own workstation, because
-your workstation is already set up. So this package offers three kinds of throwaway machine, and
-the differences between them are the whole point:
-
-| | Isolation | Cost | Reaches |
-| --- | --- | --- | --- |
-| `ppm user` | a second user on **your** machine | seconds | user-level install, a second user against your Homebrew |
-| `ppm container` | a Debian or Fedora container | seconds | everything except the kernel and the session |
-| `ppm vm` | a full macOS guest | ~11s from a snapshot | everything, including login shells |
-
-**`ppm user`** creates a throwaway user, runs the installer as them and logs you in. It is the
-cheapest way to see what a *second* user experiences — the non-owner Homebrew path in particular —
-but it shares your machine, so it proves nothing about a bare one.
-
-**`ppm container`** is the workhorse. The boxes are ordinary pcm services, this source's
-`containers/anfs-test-debian` and `anfs-test-fedora`. Each has two test users (`owner`, who has
-sudo with a password, and `other`, who has none) and every source repo mounted read-only at
-`/src/<subdir>` (pcm's `anfs-sources` mount set: `/src/anfs/kernel`, `/src/<org>/anfs`), so the box tests your **working tree** — edits
-show up without committing. The boxes run privileged so podman works inside them, and that is
-declared in their resources with the reason. Snapshots make the expensive part reusable:
-install Homebrew once, `ppm container snapshot debian brew`, and every later
-`ppm container reset debian brew` starts from there in seconds. `ppm container` itself only adds
-what is about anfs (`install.sh --sources /src`, its own option for local checkouts); the rest is
-`pcm up|shell|snapshot|reset anfs-test-<distro>`.
-
-What containers cannot reach is the reason the third row exists: no systemd services, no login
-sessions (so nothing that `chsh` touches, and no rc files being sourced for real), no kernel
-features like NFS or KVM. And nothing on that list covers macOS at all, which is where ppm's most
-fragile paths live — Xcode Command Line Tools, the Homebrew prefix, `sysadminctl`, `/etc/shells`.
-
-**`ppm vm`** is the macOS answer, and deliberately the same motion: the same subcommands, the same
-two users, the same read-only `/src` mounts, so a change is tested on macOS the way it is tested on
-Debian. It needs Apple silicon, because that is where macOS guests can run at all, and `tart`:
+The throwaway machines an install is tested on are this source's resources, run by their own
+tools: the Linux boxes are pcm services (`containers/anfs-test-debian`, `anfs-test-fedora`), the
+macOS box a pmm machine (`machines/anfs-test-macos`, tart, Apple silicon). Each has two test users,
+`owner` (sudo with the password `owner`) and `other` (none), and the host's sources mounted
+read-only at `/src/<subdir>`, so a box tests the working tree. Installing in one is install.sh's
+own option, `--sources /src` (core and the lists' sources linked from the mounts, never pulled):
 
 ```bash
-brew trust --formula openai/tools/softnet && brew install openai/tools/tart
+pcm up anfs-test-debian
+pcm exec anfs-test-debian -u owner -- bash /src/anfs/kernel/install.sh --sources /src
+pcm snapshot create anfs-test-debian brew      # pcm reset anfs-test-debian brew goes back to it
+
+pmm up anfs-test-macos                         # pmm image build anfs-test-macos first (~25GB, once)
+pmm shell anfs-test-macos -u owner             # then: echo owner | sudo -S -v; bash /src/anfs/kernel/install.sh --sources /src
 ```
 
-Building the base box downloads a stock macOS image (~25GB, once) and provisions it. The image is
-deliberately a *vanilla* one with no Homebrew and no Xcode Command Line Tools, so a run against it
-exercises the whole of `install.sh` — the part that only ever executes on a machine that has
-nothing, and the part most likely to break.
-
-Snapshots are what make that affordable. They are APFS copy-on-write clones, so a cold install
-(~3 min, most of it Homebrew and the CLT) is paid once and every later run starts from the snapshot
-in about ten seconds.
-
-## Why a VM and Not Another Container
-
-Containers share the host kernel and never start a session, so three things ppm does are invisible
-to them: a login shell actually sourcing the rc files and mise activation, `chsh` and `/etc/shells`,
-and anything a service manager runs. On top of that, none of ppm's macOS-specific code exists on
-Linux at all — the Xcode CLT, the Homebrew prefix and its ownership, `sysadminctl`. Those paths had
-no test before `ppm vm`, and they are the ones that run exactly once on a new machine, where a
-failure is most expensive.
-
-The design findings behind the implementation — why `/src` has to come from `synthetic.conf`, why a
-snapshot recreates the box instead of restarting it, why sudo needs a longer timestamp on a
-headless box — are recorded in [anfs-io/docs](https://github.com/anfs-io/docs).
+anfs/anfs's AGENTS.md, "The Round Trips and the Test Boxes", has what each reaches and why macOS
+needs a VM.
 
 ## Git Hooks
 

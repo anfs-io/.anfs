@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The anfs round trip on macOS, in a tart VM (anfs/dev's `ppm vm`; Apple silicon only):
+# The anfs round trip on macOS, in a tart VM (pmm's machine anfs-test-macos; Apple silicon only):
 #
 #   install.sh --sources /src        on a vanilla macOS: Xcode CLT, Homebrew, then the toolkit,
 #                                    the organisation anfs's sources linked from /src (install.sh's own option)

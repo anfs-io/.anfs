@@ -1,6 +1,6 @@
-version: 0.7.0
+version: 0.8.0
 author: rjayroach
-description: "For building the toolkit: anfs tool, callback and hook; test machines"
+description: "For building the toolkit: anfs tool, callback and hook"
 # A builder's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
 # and a consumer never does, so a consumer's anfs -h stays short. Each command is an anfs-<name>
 # in ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"): anfs tool
@@ -16,8 +16,6 @@ replaces: [anfs/anfs]
 brew:
   macos: [bats-core]
   linux: [bats-core]
-# ppm's extensions (ppm container, vm, user): one link, ~/.local/lib/ppm.d/dev (core AGENTS.md, "Linking")
-links: [.local/lib/ppm.d/dev/]
 meta:
   # its layer (anfs-k61py; ppm validate checks it against what it depends on)
   layer: agents-extensions

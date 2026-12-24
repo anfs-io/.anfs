@@ -1,4 +1,4 @@
-# The macOS test box's image (ppm vm, roundtrip-macos): a vanilla macOS with the two test users and
+# The macOS test box's image (machines/anfs-test-macos, roundtrip-macos): a vanilla macOS with the two test users and
 # /src ready for the host's sources, which the machine shares (machines/anfs-test-macos). Vanilla on purpose: no Homebrew and no Xcode CLT, so a
 # run exercises all of install.sh (the -base images ship both).
 version: 0.2.0
