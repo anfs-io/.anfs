@@ -73,21 +73,25 @@ widths, the bare help's time, an unknown command, --json, a list in
   --arg "package...: A package (a name, <org>/<name>, or its directory)" \
   --example "anfs tool check ppm" --example "anfs tool check --status=fail anfs/pcm anfs/tsm" \
   --table "CHECK:check STATUS:status DETAIL:detail :package :rule" --grant read
-cli_cmd bench "Time the benchmark set, compared with the last release's
+cli_cmd bench "Time the benchmark set: BENCHMARK SIZE MS
 
 Time packages' benchmarks here, as a release's gate does (vrm gate):
 each tool's -h, and what a package's bench/run times with the tools'
 own --time on fixtures of known size (dsm's stores of 1k-20k items,
-wsm's spaces), the best of --runs. Each row beside the last release's
-of this machine's kind (vrm perf): over +20% warn, over +100% fail.
-Nothing is written but the fixtures, kept for the next run. No
+wsm's spaces), the best of --runs. The rows on stdout, only they:
+piped, a history's rows to redirect (--header a first line). On
+stderr each row against the last release's of this machine's kind
+(vrm perf): over +20% warns, over +100% fails. Nothing is written but
+the fixtures, kept for the next run: a history is its release's. No
 package: the kernel's (minutes). Exit 1 on a fail." \
   --arg "[package...]: A package (a name, <org>/<name>, its directory), or a source's directory" \
   --opt "-r --runs n: Runs of each, the best kept (default 3)" \
   --opt "--sizes list: The fixtures' sizes, for a quick run (\"1000\")" \
   --opt "--release name: The release whose history to compare with (default anfs)" \
+  --opt "--header: Piped, a first line of the columns' keys" \
   --example "anfs tool bench dsm --sizes 1000" --example "anfs tool bench ~/work/fix-kernel" \
-  --table "BENCHMARK:benchmark SIZE:size MS:ms LAST:last CHANGE:change STATUS:status" --grant read
+  --example "anfs tool bench dsm --header > now.tsv" \
+  --table "BENCHMARK:benchmark SIZE:size MS:ms" --grant read
 cli_standard
 
 cmd_new() { anfs_tool_new "$@"; }
