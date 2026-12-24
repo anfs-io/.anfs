@@ -166,7 +166,7 @@ if [[ " ${installs[*]} " == *" acme "* ]]; then
   check "pcm: anfs-sources mount set, read via exec" 'pcm exec acme/inspector -- ls /src/acme/packages | grep -qx hello'
   check "pcm: the mount set is read-only"            '! pcm exec acme/inspector -- touch /src/acme/x'
   check "pcm: snapshot, then reset to it"            'pcm snapshot create whoami s1 && pcm reset -y whoami s1 && pcm snapshot list whoami --status=active --columns=name | grep -qx s1 && pcm ps | grep -q whoami'
-  check "pcm: the test boxes are valid pcm services"  'pcm validate anfs-test-debian anfs-test-fedora'
+  check "pcm: the test boxes are valid pcm services"  'pcm validate container anfs-test-debian anfs-test-fedora'
   check "cli: help and completion come from the declarations" 'anfs help | grep -q "implode \[-y\]" && pcm __complete "" | grep -q "^snapshot" && ppm __complete "" | grep -q "^implode" && ppm completion zsh | grep -q "ppm __complete"'
   check "pmm: not installed (acme's machines are skipped)" '! command -v pmm'
   check "pcm: reset to the resource clears it"     'pcm reset -y whoami && ! pcm snapshot list whoami --status=active | grep -q .'
