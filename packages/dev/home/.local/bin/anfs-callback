@@ -32,6 +32,10 @@ for _lib in log.sh callbacks.sh cli.sh table.sh sources.sh; do
   source "$ANFS_LIB_DIR/$_lib"
 done
 unset _lib
+# ppm's records are ppm's: whether a package is installed is its library's ppm_installed (lib/ppm
+# beside lib/anfs), never its files
+# shellcheck source=/dev/null
+declare -F ppm_installed >/dev/null || source "${ANFS_LIB_DIR%/*}/ppm/installed.sh"
 anfs_gitsrc_env
 
 CLI_TOOL="anfs callback"
@@ -49,7 +53,7 @@ cli_standard
 # ppm's handlers are functions of a package's install.sh, not commands: ok while the package that
 # registered is installed. (anfs_callback_list asks <tool>_callback_state when there is one.)
 ppm_callback_state() {
-  [[ -f "${PPM_STATE_HOME:-$XDG_STATE_HOME/ppm}/installed/${1%%/*}/${1#*/}.yml" ]] && echo ok || echo stale
+  if ppm_installed "$1"; then echo ok; else echo stale; fi
 }
 
 # Read-only: why did my listener not run? To watch an event happen, run the tool with -d.
