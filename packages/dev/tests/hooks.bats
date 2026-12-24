@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # core's git hook runner (lib/anfs/git-hooks), anfs/core's pieces (lib/anfs.d/anfs/hooks:
-# pre-commit's manifests, bands, layering and ownership; pre-push's patch bumps, asked for) and anfs hook
+# pre-commit's bands, layering and ownership) and anfs hook
 # (this package's home/.local/bin/anfs-hook: wiring a repo's own core.hooksPath). Local repos and bare remotes
 # in a temp HOME with the XDG variables inside it; no network.
 # Run: timeout 300 bats packages/dev/tests/hooks.bats </dev/null (core: helper.bash's dev_core_dir)
@@ -134,19 +134,6 @@ commit() {
   git -c anfs.hook.zz=off commit -q -m b
 }
 
-@test "pre-commit: a new resource gets its manifest; one deleted on its own is refused; anfs.manifests off" {
-  git config core.hooksPath "$RUNNER"
-  commit y packages/y/y.sh 'y\n'
-  [ "$(git show HEAD:packages/y/package.yml)" = "version: 0.1.0" ]
-  commit z images/z/provision.sh 'z\n'
-  [ "$(git show HEAD:images/z/image.yml)" = "version: 0.1.0" ]
-  git rm -q packages/y/package.yml
-  run git commit -q -m gone
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"missing:"*"packages/y/package.yml"* ]]
-  git -c anfs.manifests=off commit -q -m gone
-}
-
 @test "pre-commit: a shell snippet outside a band is refused" {
   git config core.hooksPath "$RUNNER"
   commit p packages/p/package.yml 'version: 0.1.0\n'
@@ -206,21 +193,4 @@ commit() {
   mkdir -p "$SOURCES/core/tests"; printf 'exit 1\n' > "$SOURCES/core/tests/ownership.sh"
   commit d d.txt 'd\n'
   [ "$(git log -1 --format=%s)" = d ]
-}
-
-@test "pre-push: no bump unless asked; anfs.bump patch bumps what changed, refuses, and the push again goes" {
-  git config core.hooksPath "$RUNNER"
-  commit start packages/x/package.yml 'version: 0.1.0\n'
-  remote
-  commit x packages/x/x.sh 'x\n'
-  git push -q origin main
-  [ "$(git show HEAD:packages/x/package.yml)" = "version: 0.1.0" ]
-  git config anfs.bump patch
-  commit y packages/x/y.sh 'y\n'
-  run git push origin main
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"bumped: push again"* ]]
-  [ "$(git log -1 --format=%s)" = "versions: x 0.1.1" ]
-  git push -q origin main
-  [ "$(git --git-dir="$T/remote.git" show main:packages/x/package.yml)" = "version: 0.1.1" ]
 }
