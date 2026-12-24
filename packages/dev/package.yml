@@ -1,4 +1,4 @@
-version: 0.9.0
+version: 0.10.0
 author: rjayroach
 description: "For building the toolkit: anfs tool, callback and hook"
 # A builder's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
@@ -6,9 +6,6 @@ description: "For building the toolkit: anfs tool, callback and hook"
 # in ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"): anfs tool
 # (new, check: core's lib/anfs/tool.sh), anfs callback list (core's callbacks.sh), anfs hook
 # (core's git hook runner wired into repos; the runner's pieces stay anfs/core's).
-depends:
-  # builds anfsd (anfs-io/runtime's go/); anfs/go
-  - go
 # bats runs the toolkit's tests (moved from anfs/node's mise toml: anfs-k61py, anfs needs no mise)
 brew:
   macos: [bats-core]
