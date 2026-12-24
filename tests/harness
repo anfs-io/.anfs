@@ -11,7 +11,7 @@ set -euo pipefail
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The boxes are this source's pcm resources (anfs's containers/anfs-test-<distro>, found from this
 # script's own location), built from the same Containerfile without pcm
-HARNESS_CONTAINERS="$(cd "$HARNESS_DIR/../../../containers" && pwd)"
+HARNESS_CONTAINERS="$(cd "$HARNESS_DIR/../containers" && pwd)"
 HARNESS_IMAGE=localhost/anfs-test
 HARNESS_SRC_ROOT="${HARNESS_SRC_ROOT:-$HOME/.local/share/ppm}"
 

@@ -10,7 +10,7 @@
 #   checks                           what Linux can't show: CLT, /opt/homebrew, casks, the bash floor
 #   anfs implode [--all]             and $HOME compared with what it was before install.sh
 #
-# Usage: packages/dev/tests/roundtrip-macos [--all]   (Apple silicon; the box is the pmm
+# Usage: tests/roundtrip-macos [--all]   (Apple silicon; the box is the pmm
 #        machine anfs-test-macos, from the image of that name, built on first use)
 #   --all  implode with --all; before that, anfs/bash makes Homebrew's bash the login shell, and
 #          implode --all must refuse until it is changed back (the login-shell guard)
@@ -67,7 +67,7 @@ while IFS=$'\t' read -r sub dir; do
 done < <(roundtrip_sources)
 # the fixture org acme, its default source, from anfs's tree
 mkdir -p "$copy/acme"
-cp -R "$copy/anfs/anfs/packages/dev/tests/fixtures/acme" "$copy/acme/anfs"
+cp -R "$copy/anfs/anfs/tests/fixtures/acme" "$copy/acme/anfs"
 aliases+=" acme/anfs"
 for org in "$copy"/*/; do
   org="${org%/}"

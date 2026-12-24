@@ -25,7 +25,7 @@ ppm install anfs/dev
 
 Work on the toolkit is done in jobs (`agm work`, anfs/agm), never in the checkouts under
 `~/.local/share/anfs/sources/`: those are the live install and stay on main. A job's isolation
-variables (`agm work env`) are what this package's round trips and the harness read:
+variables (`agm work env`) are what the round trips and the harness (`tests/`, this source's top level) read:
 `ROUNDTRIP_SRC_ROOT`, `ANFS_WORK_NUMBER` (the boxes' names), `PMM_SOCK_DIR`, `TMPDIR`; and
 `roundtrip-macos` takes the host-wide tart lock (`$ANFS_STATE_HOME/work/tart.lock`). The rest is
 core's `packages/agm/README.md`, "Jobs: agm work".

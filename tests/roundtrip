@@ -6,12 +6,12 @@
 #   anfs organization add <org>      the other mounted organisations (acme, a job's): each
 #                                    /src/<org>/anfs linked at sources/<org>/anfs first
 #   ppm install anfs/pi              an agent, so psm has somewhere to put skills
-#   anfs source install acme            the fixture org source (anfs: packages/dev/tests/fixtures/acme): its packages,
+#   anfs source install acme            the fixture org source (anfs: tests/fixtures/acme): its packages,
 #                                    containers, skills and spaces, tool by tool
 #   checks                           each tool's view of what acme put there
 #   anfs implode                     and $HOME compared with what it was before install.sh
 #
-# Usage: packages/dev/tests/roundtrip [--all] [--scratch] [distro] [source...]
+# Usage: tests/roundtrip [--all] [--scratch] [distro] [source...]
 #                                                               (default: debian, and acme)
 #   --all      implode with --all, and hold $HOME to the stricter standard: only what was there
 #              before install.sh may remain (no mise, no tool homes, no host keys)
@@ -60,7 +60,7 @@ podman_x() { podman exec -u root "$box_name" "$@"; }
 build_bootstrap() {
   echo "== building $distro-bootstrap snapshot (once)"
   podman rm -f "$box_name" >/dev/null 2>&1 || true
-  $H start "$distro" --src anfs/anfs=../../.. >/dev/null
+  $H start "$distro" --src anfs/anfs=.. >/dev/null
   podman_x bash -c 'echo "owner ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/owner && chmod 440 /etc/sudoers.d/owner'
   case "$distro" in
     debian) podman_x bash -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential procps curl file git >/dev/null' ;;
@@ -92,7 +92,7 @@ while IFS=$'\t' read -r sub dir; do
   srcs+=(--src "$sub=$copy/$sub")
 done < <(roundtrip_sources)
 # The fixture org is a source of its own: the organisation acme, its default source
-srcs+=(--src "acme/anfs=$copy/anfs/anfs/packages/dev/tests/fixtures/acme")
+srcs+=(--src "acme/anfs=$copy/anfs/anfs/tests/fixtures/acme")
 podman rm -f "$box_name" >/dev/null 2>&1 || true
 if $scratch; then
   $H start "$distro" --nested "${srcs[@]}"

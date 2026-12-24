@@ -36,17 +36,17 @@ pmm image ls debian-13                     # built, arm64
 
 cd ~/.local/share/anfs/sources/anfs/anfs
 out=~/lifecycle-$(date +%Y%m%d-%H%M)
-packages/dev/tests/lifecycle --out "$out" 2>&1 | tee "$out.log"     # all three, ~1.5-2.5 h
+tests/lifecycle --out "$out" 2>&1 | tee "$out.log"     # all three, ~1.5-2.5 h
 ```
 
 One loop alone, or several, in the order given:
 
 ```bash
-packages/dev/tests/lifecycle onboard            # ~25-35 min
-packages/dev/tests/lifecycle reinstall          # ~45-60 min alone; ~20-30 min after onboard (its machine)
-packages/dev/tests/lifecycle remote             # ~35-50 min
-packages/dev/tests/lifecycle --keep remote      # keep the machine to look around: pmm up anfs-lc-remote; pmm shell anfs-lc-remote
-packages/dev/tests/lifecycle --all reinstall    # implode --all, held to its stricter standard
+tests/lifecycle onboard            # ~25-35 min
+tests/lifecycle reinstall          # ~45-60 min alone; ~20-30 min after onboard (its machine)
+tests/lifecycle remote             # ~35-50 min
+tests/lifecycle --keep remote      # keep the machine to look around: pmm up anfs-lc-remote; pmm shell anfs-lc-remote
+tests/lifecycle --all reinstall    # implode --all, held to its stricter standard
 ```
 
 The durations are estimates (an M-series host, a fast link; most of the time is Homebrew, apt and
@@ -59,7 +59,7 @@ Testing a job's unpushed trees instead of GitHub's main (`install.sh --sources`,
 do):
 
 ```bash
-agm work run <job> anfs -- packages/dev/tests/lifecycle --local onboard reinstall
+agm work run <job> anfs -- tests/lifecycle --local onboard reinstall
 ```
 
 ## What a run leaves
@@ -85,4 +85,4 @@ kept stopped when it did not (or with `--keep`), with their commands printed.
 - The Mac path (a macOS guest, anfs-test-macos) is `roundtrip-macos`'s for now.
 - `remote` drives the guest over ssh as an agent would, but runs no coding agent in it (that needs
   its credentials); it checks the agent is installed and runs, and what implode does to it.
-- The tests of the host-side logic, no VM: `bats packages/dev/tests/lifecycle.bats </dev/null`.
+- The tests of the host-side logic, no VM: `bats tests/lifecycle.bats </dev/null`.

@@ -12,10 +12,12 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 - `packages/dev/` — the builder package (anfs-x11ls): `anfs tool` (new, check), `anfs callback list`
   and `anfs hook` (anfs-<name> commands on core's libraries: tool.sh, callbacks.sh, git-hooks; the
   git hooks themselves are core's: core AGENTS.md, "Git hooks"; `packages/dev/README.md`). Its `tests/` hold
-  the bats suites (`bats packages/dev/tests </dev/null`), and the end-to-end round trips: the
-  `harness`, `roundtrip`, `roundtrip-macos`, `roundtrip-sources` and the `fixtures/acme` org; and
-  `lifecycle`, the onboard, implode and hands-off loops on pmm debian-13 guests
-  (`LIFECYCLE.md`, with `fixtures/lifecycle`, a user source).
+  its bats suites (`bats packages/dev/tests </dev/null`).
+- `tests/` — the organisation's end to end, what tests the toolkit's install across sources (no
+  package's): the round trips, the `harness`, `roundtrip`, `roundtrip-macos`,
+  `roundtrip-sources` and the `fixtures/acme` org; and `lifecycle`, the onboard, implode and
+  hands-off loops on pmm debian-13 guests (`LIFECYCLE.md`, with `fixtures/lifecycle`, a user
+  source), its host-side logic tested by `bats tests/lifecycle.bats </dev/null`.
 - `containers/anfs-test-debian`, `containers/anfs-test-fedora` — the Linux test boxes, pcm services
 - `machines/anfs-test-macos` — the macOS test box, a pmm machine; `images/anfs-test-macos`
   is its image, and `images/anfs-dev` a Debian image with the toolkit installed. Both
@@ -46,7 +48,7 @@ What this package's hooks did is there now:
 End to end, on a fresh Linux box:
 
 ```
-packages/dev/tests/roundtrip [debian|fedora] [source...]
+tests/roundtrip [debian|fedora] [source...]
     # install.sh, ppm install anfs/pi, stm install acme (or the named sources), checks,
     # anfs implode, then $HOME diffed against its pre-install state
 ```
@@ -54,7 +56,7 @@ packages/dev/tests/roundtrip [debian|fedora] [source...]
 On macOS (Apple silicon), in a tart VM from `pmm image build anfs-test-macos`'s vanilla base:
 
 ```
-packages/dev/tests/roundtrip-macos [--all]
+tests/roundtrip-macos [--all]
     # the same sequence on a Mac with no Homebrew or CLT: install.sh installs both. Checks the CLT,
     # /opt/homebrew, a cask (acme/acme-mac), the bash floor under /bin/bash, and with --all the
     # login-shell guard (anfs/bash makes Homebrew's bash the login shell; implode --all refuses)
@@ -63,14 +65,14 @@ packages/dev/tests/roundtrip-macos [--all]
 pcm cannot run containers in the macOS VM: a macOS guest gets no nested virtualization, so the
 podman machine cannot start (the check is that pcm reports it and implode leaves nothing).
 
-- `packages/dev/tests/harness` builds and runs the same boxes as pcm does (this source's
+- `tests/harness` builds and runs the same boxes as pcm does (this source's
   `containers/anfs-test-<distro>/Containerfile`) with podman alone, so changing anfs — pcm
   included — can never break the thing that tests it. `--nested` runs the box privileged with
   `/dev/fuse`, which is what rootless podman inside it needs (pcm's containers really start in
   the round trip).
 - `--all` holds `$HOME` to the stricter standard of `anfs implode --all`, and `--scratch` starts
   from a bare image so install.sh installs Homebrew itself (and `--all` must remove it).
-- `packages/dev/tests/fixtures/acme` is a stand-in org source with every kind: a package depending on
+- `tests/fixtures/acme` is a stand-in org source with every kind: a package depending on
   another source's, a container, a skill, and two spaces.
 - The round trip starts from a `bootstrap` snapshot (Homebrew, yq, mise; passwordless sudo),
   built on first use, and tests a copy of the checkouts in `ROUNDTRIP_SRC_ROOT`: a job's directory
@@ -80,11 +82,11 @@ podman machine cannot start (the check is that pcm reports it and implode leaves
   it. What implode keeps on purpose (Homebrew and its caches, mise's tools, podman's storage,
   GitHub's host keys, space contents) is listed in the script's `IGNORE_RE`.
 
-The lifecycle loops, on fresh pmm `debian-13` arm64 guests (`packages/dev/tests/LIFECYCLE.md`: the
+The lifecycle loops, on fresh pmm `debian-13` arm64 guests (`tests/LIFECYCLE.md`: the
 commands, the durations, what a run leaves):
 
 ```
-packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [onboard|reinstall|remote...]
+tests/lifecycle [--local] [--all] [--keep] [--out DIR] [onboard|reinstall|remote...]
     # onboard (curl | bash --repo, the stack), reinstall (implode, what it left, onboard again),
     # remote (over ssh, no sudo: each
     # need reported as exit 77, never prompted); a pass/fail table with times, and the snags

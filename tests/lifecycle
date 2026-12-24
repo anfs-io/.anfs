@@ -11,7 +11,7 @@
 #              need reported (exit 77), never prompted; a person (root here) does what it names,
 #              and the run goes on
 #
-# Usage: packages/dev/tests/lifecycle [--local] [--all] [--keep] [--out DIR] [loop...]
+# Usage: tests/lifecycle [--local] [--all] [--keep] [--out DIR] [loop...]
 #   loop         onboard, reinstall, remote (default: all three, in that order)
 #   --local      install the trees of $ROUNDTRIP_SRC_ROOT (install.sh --sources: a job's, or the
 #                directories beside this checkout), not GitHub's main

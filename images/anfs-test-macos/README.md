@@ -1,6 +1,6 @@
 # anfs-test-macos
 
-The macOS test box's image (the machine `machines/anfs-test-macos`, `packages/dev/tests/roundtrip-macos`), on the tart
+The macOS test box's image (the machine `machines/anfs-test-macos`, `tests/roundtrip-macos`), on the tart
 backend: Apple silicon only. It starts from Cirrus Labs' vanilla macOS (`base:`, a 25 GB pull the
 first time), not an ISO, so it has no answer file.
 

@@ -22,7 +22,7 @@ roundtrip_subdir() {
 
 roundtrip_sources() {
   local root="${ROUNDTRIP_SRC_ROOT:-}" installed dir name tld
-  [[ -n "$root" ]] || root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
+  [[ -n "$root" ]] || root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
   installed="${XDG_DATA_HOME:-$HOME/.local/share}/anfs/sources"
   for dir in "$root"/*/; do
     dir="${dir%/}"
