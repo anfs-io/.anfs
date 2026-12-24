@@ -23,8 +23,8 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
   build on core's base images with `from:` (core is lower priority, which is the way `from:`
   resolves).
 - `spaces/space.yml` — the `anfs` space (`~/spaces/anfs`): wsm clones `anfs-io/docs` into
-  it (`docs/`); its blocks by package (anfs-98gdy): psm's skills, dsm's stores, agm's agents
-  (the coordinator among them), hooks and MCP servers, anfsd's approvals and access
+  it (`docs/`); its blocks by package (anfs-98gdy): psm's skills, dsm's stores, agm's coordinator,
+  hooks and MCP servers, anfsd's approvals and access
   (its `post_merge`, core's full suite on main after a merge, is off: anfs-3x19l).
 
 Moved from core (core 1066363) in plan `dev-source/01-move`.

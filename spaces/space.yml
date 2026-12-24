@@ -42,8 +42,8 @@ psm:
     # (extensions' project-eval): this space's, no longer the bus stack's (the agents stack then, anfs-1cmao)
     - anfs/anfs-ui-page
     - anfs/project-eval
-    # a bug report fixed by the coordinator (the person's session at this space's root, or
-    # anfs/coordinator): a report is a message (agm message ls); a subagent in a job, the suite,
+    # a bug report fixed by the coordinator (the session that holds this space's coordinator,
+    # agm session show anfs): a report is a message (agm message ls); a subagent in a job, the suite,
     # dsm, landed with agm work merge (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
     - anfs/bug-fix
     - repo: vercel-labs/agent-skills
@@ -69,17 +69,17 @@ dsm:
   stores:
     docs: docs
 
-# agm: the agents that work in the space, what their sessions get, the hooks around them
+# agm: the space's coordinator, what its agents' sessions get, the hooks around them
 agm:
-  agents:
-    # The interactive coordinator (agents/06): the first Claude Code session started at this space's
-    # root (`wsm cd anfs`) holds the space's coordinator role and is woken by its events, the
-    # default wake set (runs that end or wait on the person, unhandled work, approvals requested); other sessions in the space name it, and take over when it is gone. The hooks are
-    # in the user scope, ~/.claude/settings.json, the same for every space (anfs/wsm's install writes
-    # them; anything else there stays); `wsm install` records this space's policy.
-    # Dispatched runs never coordinate: they load no settings file.
-    coordinator: {harness: claude}
-    maintainer: {harness: claude, concurrency: 1, budget_usd: 10}
+  # The coordinator, this space's one standing position (agents/06; anfs-wro23, anfs-5biq8): the
+  # first Claude Code session started at this space's root (`wsm cd anfs`) takes it and is woken by
+  # its events, the default wake set (runs that end or wait on the person, unhandled work, approvals
+  # requested); other sessions in the space name it, and take over when it is gone (agm session
+  # show anfs). The hooks are in the user scope, ~/.claude/settings.json, the same for every space
+  # (anfs/claude's install writes them; anything else there stays); `wsm install` records this
+  # space's policy. Dispatched runs never coordinate: they load no settings file. A second standing
+  # duty is a subspace with its own coordinator (the maintainer that was here, anfs-5biq8).
+  coordinator: {harness: claude}
   hooks:
     before-edit:
       guard:
