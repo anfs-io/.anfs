@@ -161,10 +161,11 @@ stage_guest() {
 # What every loop checks once it is installed: everything resolves
 checks() {
   local loop="$1" m="$2"
-  if g "$m" 'ppm help check' </dev/null >/dev/null 2>&1; then
-    step "$loop" "ppm check" "$T_CHECK" "$m" 'ppm check'
+  # (a guest's ppm from before the validate group, anfs-g2buy, has none: a skip row)
+  if g "$m" 'ppm validate installed -h' </dev/null >/dev/null 2>&1; then
+    step "$loop" "ppm validate installed" "$T_CHECK" "$m" 'ppm validate installed'
   else
-    lc_record "$loop" "ppm check" skip 0 "no such command yet (anfs-f1sx); checked below by hand"
+    lc_record "$loop" "ppm validate installed" skip 0 "this ppm has no validate installed; checked below by hand"
   fi
   {
   step "$loop" "check: no package gone" "$T_CHECK" "$m" \

@@ -80,8 +80,8 @@ kept stopped when it did not (or with `--keep`), with their commands printed.
 
 ## Not covered
 
-- `ppm check` (anfs-f1sx) does not exist yet: a `skip` row, and the checks it would make are done
-  by hand meanwhile; when it exists the loops run it.
+- `ppm validate installed` (anfs-g2buy) runs where the guest's ppm has it; an older ppm's loop
+  has a `skip` row, and the checks it would make are done by hand meanwhile.
 - The Mac path (a macOS guest, anfs-test-macos) is `roundtrip-macos`'s for now.
 - `remote` drives the guest over ssh as an agent would, but runs no coding agent in it (that needs
   its credentials); it checks the agent is installed and runs, and what implode does to it.

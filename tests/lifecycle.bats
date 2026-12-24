@@ -29,7 +29,7 @@ setup() {
 @test "lc_table: a row per step, a TOTAL per loop, FAIL when one failed, the snags, exit 1" {
   lc_record onboard "install.sh" pass 600
   lc_record onboard "check: lc-hello runs" fail 2 "exit 1: command not found"
-  lc_record upgrade "ppm check" skip 0 "no such command yet"
+  lc_record upgrade "ppm validate installed" skip 0 "this ppm has no validate installed"
   run lc_table
   [ "$status" -eq 1 ]
   [[ "$output" == *"LOOP"*"STEP"*"RESULT"*"TIME"* ]]
@@ -42,7 +42,7 @@ setup() {
 
 @test "lc_table: exit 0 when nothing failed (skip and info are not failures)" {
   lc_record remote "install.sh (round 1)" info 30 "exit 77"
-  lc_record remote "ppm check" skip 0
+  lc_record remote "ppm validate installed" skip 0
   lc_record remote "ssh in" pass 1
   run lc_table
   [ "$status" -eq 0 ]
