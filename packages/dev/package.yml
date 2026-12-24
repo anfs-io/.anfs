@@ -1,4 +1,4 @@
-version: 0.10.0
+version: 0.11.0
 author: rjayroach
 description: "For building the toolkit: anfs tool, callback and hook"
 # A builder's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
