@@ -1,7 +1,7 @@
 # acme — fixture org source for anfs tests
 
 A stand-in for a real org repo (lgat): one source holding every kind, so a single
-`anfs organization add acme` + `anfs source install acme` exercises every tool.
+`anfs organization create acme` + `anfs source install acme` exercises every tool.
 
 | Dir | Tool | What |
 | --- | --- | --- |

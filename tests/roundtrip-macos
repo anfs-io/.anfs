@@ -3,7 +3,7 @@
 #
 #   install.sh --sources /src        on a vanilla macOS: Xcode CLT, Homebrew, then the toolkit,
 #                                    the organisation anfs's sources linked from /src (install.sh's own option)
-#   anfs organization add <org>      the other mounted organisations, and acme from anfs's tree
+#   anfs organization create <org>      the other mounted organisations, and acme from anfs's tree
 #                                    (each /src/<org>/anfs linked at sources/<org>/anfs first)
 #   ppm install anfs/pi              an agent, so psm has somewhere to put skills
 #   anfs source install acme            the fixture org source, tool by tool (acme/acme-mac adds a cask)
@@ -100,7 +100,7 @@ echo "== install.sh --sources /src (the kernel and the extensions from the mount
 box 'bash /src/anfs/kernel/install.sh --sources /src' | tail -n 5
 
 # The other mounted trees as sources (acme among them), the way a person adds one
-echo "== anfs organization add: the other /src organisations, acme"
+echo "== anfs organization create: the other /src organisations, acme"
 box '
   set -e
   added=""
@@ -111,10 +111,10 @@ box '
     [ -e ~/.local/share/anfs/sources/"$a"/anfs ] && continue
     mkdir -p ~/.local/share/anfs/sources/"$a"
     ln -s "/src/$s" ~/.local/share/anfs/sources/"$a"/anfs
-    anfs organization add "$a" --resolve auto
+    anfs organization create "$a" --resolve auto
     added="$added $a/anfs"
   done
-  [ -z "$added" ] || anfs source update $added
+  [ -z "$added" ] || anfs source pull $added
 ' | tail -n 5
 
 echo "== ppm install anfs/pi, then anfs source install acme"

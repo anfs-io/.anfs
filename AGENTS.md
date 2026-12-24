@@ -10,7 +10,7 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 ## Layout
 
 - No packages: the developer package anfs/dev was retired (anfs-fzo46). `anfs tool` and `anfs
-  callback list` are the kernel's anfs/tool; `anfs hook` became `anfs source update`'s wiring
+  callback list` are the kernel's anfs/tool; `anfs hook` became `anfs source pull`'s wiring
   (core AGENTS.md, "Git hooks"), its tests the kernel's `packages/core/tests/hooks.bats`.
 - `tests/` — the organisation's end to end, what tests the toolkit's install across sources (no
   package's): the round trips, the `harness`, `roundtrip`, `roundtrip-macos`,
@@ -102,11 +102,11 @@ so a box tests the working tree rather than the pushed repos.
 
 An install in a box, and the round trips, run `bash /src/anfs/kernel/install.sh --sources /src`: install.sh's
 own option links core and every source its lists name from `/src/<subdir>` instead of cloning
-GitHub's, and `anfs source update` never pulls a linked source (core AGENTS.md, "Your Customization
+GitHub's, and `anfs source pull` never pulls a linked source (core AGENTS.md, "Your Customization
 Repo"; the docs' `units/setup/07`). Nothing is linked or written ahead of it. The round trips then
 add the other mounted organisations (acme, a job's others): `/src/<org>/anfs` linked at
-`sources/<org>/anfs`, then `anfs organization add <org> --resolve auto` (a linked source is never
-cloned or pulled) and `anfs source update`. By hand:
+`sources/<org>/anfs`, then `anfs organization create <org> --resolve auto` (a linked source is never
+cloned or pulled) and `anfs source pull`. By hand:
 
 ```
 pcm up anfs-test-debian

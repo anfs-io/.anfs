@@ -29,7 +29,7 @@ while reinstall reuses onboard's).
 
 ```bash
 # once: anfs at the commit that has lifecycle (a pull: through sapphire-main)
-anfs source update anfs
+anfs source pull anfs
 # once: the base image, a download of Debian's cloud image and a boot (~5 min)
 pmm image build debian-13
 pmm image ls debian-13                     # built, arm64

@@ -9,7 +9,7 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   sources `anfs/kernel`, `anfs/extensions` and `anfs/anfs`, this one, `anfs-io/.anfs`) are links to
   `~/.local/share/anfs/sources/anfs/<label>`, the clones the installed tools run from
   (`anfs source ls`). One clone each, two paths: work in either; agm's
-  guard covers both and dsm counts both. Pull with `anfs source update`, push with `anfs source push`. Never
+  guard covers both and dsm counts both. Pull with `anfs source pull`, push with `anfs source push`. Never
   delete, move or re-clone through a link: `wsm remove` takes the link, never the clone.
 - **Searching into the sources**: `rg` and `find` do not follow links. From the space's root, `rg
   -L <pattern>` and `find -L . -name ...` search into `kernel`, `extensions` and `anfs` too; without

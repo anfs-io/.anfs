@@ -113,7 +113,7 @@ anfsd:
   access:
     - {path: ~/.local/share/anfs/sources, mode: read}
   # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
-  # moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs its
+  # moves (a merge anfsd landed, or anfs source pull pulled commits: source.updated), anfsd runs its
   # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
   # takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
   # CPU and latency budgets out (load-sensitive in the background). A failure is tests.failed in
