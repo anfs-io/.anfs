@@ -17,81 +17,69 @@ repositories:
   - {source: anfs/kernel}
   - {source: anfs/extensions}
   - {source: anfs, path: anfs}
-stores:
-  docs: docs
-skills:
-  # the interview (grilling) and grill-with-docs, which calls it and domain-modeling: ours,
-  # anfs/domain-modeling below, a drop-in by that name that writes the two glossaries through dsm
-  # (anfs-ix0ql). Upstream's domain-modeling is not installed
-  - repo: mattpocock/skills
-    skills:
-      - grill-with-docs
-      - grilling
-  # the words: settled as you design, each in its audience's glossary (kernel docs/concepts/
-  # glossary.md for consumers, the docs store's GLOSSARY.md for developers); dsm validate checks both
-  - anfs/domain-modeling
-  # writing an anfs tool: anfs tool new, anfs tool validate, the rules that need judgement (core's)
-  - anfs/anfs-tool
-  # UI work (anfs-ui and its plugins): what to ask, options with trade-offs, the review from
-  # screenshots (ux-design); ruby_ui, Phlex, Tailwind 4, Hotwire (ruby-ui); both stack's, linked
-  # live. Vercel's code-level review of UI code, adopted as is (anfs-xbpk)
-  - anfs/ux-design
-  - anfs/ruby-ui
-  # a page of the ui (core's anfs-ui-page) and the review of an outside project against ours
-  # (extensions' project-eval): this space's, no longer the bus stack's (the agents stack then, anfs-1cmao)
-  - anfs/anfs-ui-page
-  - anfs/project-eval
-  # a bug report fixed by the coordinator (the person's session at this space's root, or
-  # anfs/coordinator): a report is a message (agm message ls); a subagent in a job, the suite,
-  # dsm, landed with agm work merge (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
-  - anfs/bug-fix
-  - repo: vercel-labs/agent-skills
-    skills:
-      - web-design-guidelines
-  # a one-shot, read-only quality audit of a repo (a prompt only: no scripts, no network), on
-  # trial against core and stack (anfs-gvlp)
-  - repo: DietrichGebert/ponytail
-    skills:
-      - ponytail-audit
-  # security audits of a branch (anfs-ccw7p): Cloudflare's, in diff mode against a THREAT-MODEL.md
-  # (MIT; node .cjs scripts, no deps; its diff reviewer is read-only, no shell; OSV fetch only
-  # with approval); Trail of Bits' footgun and dangerous-defaults review (CC-BY-SA-4.0; md only)
-  - repo: cloudflare/security-audit-skill
-    skills:
-      - security-audit
-  - repo: trailofbits/skills
-    skills:
-      - sharp-edges
-# The MCP servers this space's agent sessions get (anfs-mszto, anfs-rlvxb option 3: an error or an
-# alert on the bus, then the trace and the issue read through these), handed by wsm install to each
-# harness's adapter (Claude Code's: the space's .mcp.json). Both read only, their tokens from the
-# local services through pcm, never in a file: grafana is Grafana's (mcp-grafana --disable-write,
-# a Viewer's token: traces, logs, metrics, alert rules), glitchtip is GlitchTip's own (a read-only
-# API token in the header its helper prints). A dispatched run gets neither.
-mcp:
-  - name: grafana
-    command: [bash, -c, 'exec "$(pcm path telemetry)/mcp-grafana"']
-  - name: glitchtip
-    url: http://localhost:8000/mcp
-    headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
-# Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
-# step of land: is an approval, a message for the person (`agm message ls --to person`): merge (a
-# fast-forward of the job's branch into the live source), then install (ppm install of the
-# installed packages it changed); anfsd performs what the person gives. Push stays by hand. approvals:
-# says who answers each step, and is in force only once the person accepts it at a terminal
-# (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
-approvals: {merge: person, install: person, push: person}
-# The interactive coordinator (agents/06): the first Claude Code session started at this space's
-# root (`wsm cd anfs`) holds the space's coordinator role and is woken by its events, the
-# default wake set (runs that end or wait on the person, unhandled work, approvals requested); other sessions in the space name it, and take over when it is gone. The hooks are
-# in the user scope, ~/.claude/settings.json, the same for every space (anfs/wsm's install writes
-# them; anything else there stays); `wsm install` records this space's policy.
-# Dispatched runs never coordinate: they load no settings file.
-coordinator: claude
-access:
-  - {path: ~/.local/share/anfs/sources, mode: read}
-agents:
-  maintainer: {harness: claude, concurrency: 1, budget_usd: 10}
+
+# psm: the agent skills installed in the space
+psm:
+  skills:
+    # the interview (grilling) and grill-with-docs, which calls it and domain-modeling: ours,
+    # anfs/domain-modeling below, a drop-in by that name that writes the two glossaries through dsm
+    # (anfs-ix0ql). Upstream's domain-modeling is not installed
+    - repo: mattpocock/skills
+      skills:
+        - grill-with-docs
+        - grilling
+    # the words: settled as you design, each in its audience's glossary (kernel docs/concepts/
+    # glossary.md for consumers, the docs store's GLOSSARY.md for developers); dsm validate checks both
+    - anfs/domain-modeling
+    # writing an anfs tool: anfs tool new, anfs tool validate, the rules that need judgement (core's)
+    - anfs/anfs-tool
+    # UI work (anfs-ui and its plugins): what to ask, options with trade-offs, the review from
+    # screenshots (ux-design); ruby_ui, Phlex, Tailwind 4, Hotwire (ruby-ui); both stack's, linked
+    # live. Vercel's code-level review of UI code, adopted as is (anfs-xbpk)
+    - anfs/ux-design
+    - anfs/ruby-ui
+    # a page of the ui (core's anfs-ui-page) and the review of an outside project against ours
+    # (extensions' project-eval): this space's, no longer the bus stack's (the agents stack then, anfs-1cmao)
+    - anfs/anfs-ui-page
+    - anfs/project-eval
+    # a bug report fixed by the coordinator (the person's session at this space's root, or
+    # anfs/coordinator): a report is a message (agm message ls); a subagent in a job, the suite,
+    # dsm, landed with agm work merge (extensions', anfs-k3ehi). Here at the root until skills cascade (anfs-49rxo)
+    - anfs/bug-fix
+    - repo: vercel-labs/agent-skills
+      skills:
+        - web-design-guidelines
+    # a one-shot, read-only quality audit of a repo (a prompt only: no scripts, no network), on
+    # trial against core and stack (anfs-gvlp)
+    - repo: DietrichGebert/ponytail
+      skills:
+        - ponytail-audit
+    # security audits of a branch (anfs-ccw7p): Cloudflare's, in diff mode against a THREAT-MODEL.md
+    # (MIT; node .cjs scripts, no deps; its diff reviewer is read-only, no shell; OSV fetch only
+    # with approval); Trail of Bits' footgun and dangerous-defaults review (CC-BY-SA-4.0; md only)
+    - repo: cloudflare/security-audit-skill
+      skills:
+        - security-audit
+    - repo: trailofbits/skills
+      skills:
+        - sharp-edges
+
+# dsm: the space's docs store, its register, the notices it takes
+dsm:
+  stores:
+    docs: docs
+
+# agm: the agents that work in the space, what their sessions get, the hooks around them
+agm:
+  agents:
+    # The interactive coordinator (agents/06): the first Claude Code session started at this space's
+    # root (`wsm cd anfs`) holds the space's coordinator role and is woken by its events, the
+    # default wake set (runs that end or wait on the person, unhandled work, approvals requested); other sessions in the space name it, and take over when it is gone. The hooks are
+    # in the user scope, ~/.claude/settings.json, the same for every space (anfs/wsm's install writes
+    # them; anything else there stays); `wsm install` records this space's policy.
+    # Dispatched runs never coordinate: they load no settings file.
+    coordinator: {harness: claude}
+    maintainer: {harness: claude, concurrency: 1, budget_usd: 10}
   hooks:
     before-edit:
       guard:
@@ -100,14 +88,38 @@ agents:
         # ans is in its space.yml; anfs-r43pk)
         except:
           - events
-# The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
-# moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs its
-# whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
-# takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
-# CPU and latency budgets out (load-sensitive in the background). A failure is tests.failed in
-# the space. The extensions have no full-suite runner yet: not here. The key is the source's id,
-# as source.updated names it.
-# Off (the person, 2026-12-24, anfs-3x19l): the suite after a merge belongs to the developer
-# package's handler (anfs-d3bd6), not to anfsd.
-#post_merge:
-#  anfs/kernel: [packages/core/tests/all, --slow, --rerun, --no-timing]
+  # The MCP servers this space's agent sessions get (anfs-mszto, anfs-rlvxb option 3: an error or an
+  # alert on the bus, then the trace and the issue read through these), handed by wsm install to each
+  # harness's adapter (Claude Code's: the space's .mcp.json). Both read only, their tokens from the
+  # local services through pcm, never in a file: grafana is Grafana's (mcp-grafana --disable-write,
+  # a Viewer's token: traces, logs, metrics, alert rules), glitchtip is GlitchTip's own (a read-only
+  # API token in the header its helper prints). A dispatched run gets neither.
+  mcp:
+    - name: grafana
+      command: [bash, -c, 'exec "$(pcm path telemetry)/mcp-grafana"']
+    - name: glitchtip
+      url: http://localhost:8000/mcp
+      headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
+
+# anfsd: what an event starts, who approves landing it, what a dispatched run may reach
+anfsd:
+  # Landing (agents/04): a run that ends with commits is verified in its job (verify:), then each
+  # step of land: is an approval, a message for the person (`agm message ls --to person`): merge (a
+  # fast-forward of the job's branch into the live source), then install (ppm install of the
+  # installed packages it changed); anfsd performs what the person gives. Push stays by hand. approvals:
+  # says who answers each step, and is in force only once the person accepts it at a terminal
+  # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
+  approvals: {merge: person, install: person, push: person}
+  access:
+    - {path: ~/.local/share/anfs/sources, mode: read}
+  # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
+  # moves (a merge anfsd landed, or anfs source update pulled commits: source.updated), anfsd runs its
+  # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
+  # takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
+  # CPU and latency budgets out (load-sensitive in the background). A failure is tests.failed in
+  # the space. The extensions have no full-suite runner yet: not here. The key is the source's id,
+  # as source.updated names it.
+  # Off (the person, 2026-12-24, anfs-3x19l): the suite after a merge belongs to the developer
+  # package's handler (anfs-d3bd6), not to anfsd.
+  #post_merge:
+  #  anfs/kernel: [packages/core/tests/all, --slow, --rerun, --no-timing]
