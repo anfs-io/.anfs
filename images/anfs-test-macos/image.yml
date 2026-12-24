@@ -1,8 +1,9 @@
-# The macOS test box's image (machines/anfs-test-macos, roundtrip-macos): a vanilla macOS with the two test users and
-# /src ready for the host's sources, which the machine shares (machines/anfs-test-macos). Vanilla on purpose: no Homebrew and no Xcode CLT, so a
-# run exercises all of install.sh (the -base images ship both).
-version: 0.2.0
-description: macOS test box for anfs installs
+# The macOS test box's image (machines/anfs-test-macos, roundtrip-macos): Cirrus Labs' vanilla macOS,
+# plain: no steps. What makes it the test box (the two test users, sudo's timestamp, /src) is the
+# machine's user_data (machines/anfs-test-macos), and no Homebrew or Xcode CLT, so a run exercises
+# all of install.sh (the -base images ship both).
+version: 0.3.0
+description: macOS test box for anfs installs (vanilla)
 backend: tart
 distro: macos
 arch: [arm64]
@@ -11,5 +12,5 @@ build:
   cpus: 4
   memory: 8192
 user:
-  name: owner                                  # created by provision/10-provision.sh
+  name: admin                                  # pmm's login until a machine's user_data makes its own
   bootstrap: {name: admin, password: admin}    # the stock image's account

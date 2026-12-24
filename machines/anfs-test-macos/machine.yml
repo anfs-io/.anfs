@@ -1,6 +1,6 @@
 # The macOS test box (pmm up anfs-test-macos, roundtrip-macos): a machine from the anfs-test-macos image with the
 # host's sources at /src/<org>/..., read-only, so a box tests the working tree.
-version: 0.2.2
+version: 0.3.0
 # its name since before pmm 0.11, which would name it anfs-dev-anfs-test-macos (anfs-j9p7):
 # roundtrip-macos uses this one
 name: anfs-test-macos
@@ -10,3 +10,34 @@ image: anfs-test-macos
 # installs (PackageKit: "not enough space"); macOS 27 grows its APFS container to the disk itself
 disk: 80G
 volumes: ["${ANFS_SOURCES_HOME}/*:/src:ro"]    # each organisation's sources, as /src/<org>/<name> in the guest
+# The box's first boot (pmm applies it over ssh: macOS has no cloud-init; pmm help user-data), the
+# same contract as the Linux boxes (containers/anfs-test-*). pmm shell logs in as owner, the first.
+user_data:
+  users:
+    # owner: an admin with a password, so the sudo prompt is testable; other: no admin
+    - {name: owner, groups: [admin], plain_text_passwd: owner}
+    - {name: other, plain_text_passwd: other}
+  write_files:
+    # install.sh's _system_sudo primes the credential cache and then relies on `sudo -n`, but
+    # macOS defaults to a 5 minute timestamp with per-tty tickets and there is no tty over ssh: a
+    # cold run outlives it. Only the timeout is relaxed: the password stays, it is under test
+    - path: /etc/sudoers.d/ppm-vm
+      permissions: "0440"
+      content: |
+        Defaults timestamp_timeout=240
+        Defaults !tty_tickets
+    # as the Containerfile: the /src mounts are another uid's, and large fetches from a VM stall
+    # on HTTP/2 (Homebrew cloning itself)
+    - path: /etc/gitconfig
+      content: |
+        [safe]
+        	directory = *
+        [http]
+        	version = HTTP/1.1
+    # tart shares under "/Volumes/My Shared Files/<name>", and a source path holds no spaces; / is
+    # read-only, so /src is a synthetic link, made at once by apfs.util -t (a boot makes it too)
+    - path: /etc/synthetic.conf
+      content: "src\t/Volumes/My Shared Files\n"
+  runcmd:
+    - [visudo, -cf, /etc/sudoers.d/ppm-vm]
+    - [/System/Library/Filesystems/apfs.fs/Contents/Resources/apfs.util, -t]

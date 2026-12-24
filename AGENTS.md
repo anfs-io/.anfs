@@ -126,17 +126,18 @@ run exercises all of install.sh; a cold install (~3 min) is paid once, and a sna
 clone) starts the next run in about ten seconds.
 
 The macOS box differs from the Linux ones in four places, each forced by the platform rather than by
-taste (the first two live in the image, `images/anfs-test-macos/provision/10-provision.sh`; the
+taste (the first two live in the machine's `user_data`, `machines/anfs-test-macos/machine.yml`,
+which pmm applies over ssh at its first up: macOS has no cloud-init, and the image is plain; the
 second two in the tart backend: pmm's `tart.sh`, and its machine and snapshot code over it):
 
-- **`/src` comes from `/etc/synthetic.conf`**, realized at boot. tart mounts shares under
+- **`/src` comes from `/etc/synthetic.conf`**, realized at once by `apfs.util -t` (and at every boot). tart mounts shares under
   `/Volumes/My Shared Files/<name>`, and `collect_repos` splits source lines on whitespace, so a
   path with spaces is unusable; `/` is read-only, so the link cannot be made directly.
 - **A snapshot recreates the box rather than restarting it.** `tart clone` of a stopped VM captures
   its state correctly, but the restarted original has been observed to come back without those
   writes. The tart backend (`_tart_shutdown`) also shuts the guest down from inside and waits, because `tart stop` can
   return while writes are still buffered and the clone then catches an older APFS checkpoint.
-- **Provisioning raises sudo's `timestamp_timeout`.** `_system_sudo` primes the cache then uses
+- **The first boot raises sudo's `timestamp_timeout`.** `_system_sudo` primes the cache then uses
   `sudo -n`, but macOS defaults to 5 minutes with per-tty tickets and there is no tty over ssh, so
   a cold run outlives it. The password stays — the prompt is part of what is being tested.
 - **ssh re-parses the remote command line** where `podman exec` passes argv straight through, so
