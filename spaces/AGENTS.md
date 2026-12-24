@@ -27,5 +27,7 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
 - **A bug report** (a message to this space's coordinator: `agm message ls`, sent with `agm
   message send --to anfs --kind report`; anfs-tu6kr, anfs-iwpr3) is the coordinator's: the `bug-fix` skill (anfs-k3ehi). A fix's suite is its repo's: the kernel's
   AGENTS.md, Testing ("A fix's suite"); the extensions' and anfs/anfs's, the package's own
-  `bats packages/<name>/tests </dev/null`. Landing is `agm work merge <job>` (anfs-591ku), the
-  person's under this space's `approvals:` (`merge: person`); push stays the person's.
+  `bats packages/<name>/tests </dev/null`. Work the coordinator briefs is merged by
+  its agents (`git merge --ff-only`) under the person's standing go; a run's landing (`agm work
+  merge <job>`, anfs-591ku) follows this space's `approvals:` (`merge: person`); push stays the
+  person's.
