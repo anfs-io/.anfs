@@ -3,13 +3,11 @@
 Install this package when you are building the toolkit rather than using it: a consumer's
 machine has none of it, so its `anfs -h` stays short (anfs-x11ls). It adds the developer's commands,
 each an `anfs-<name>` that `anfs <name>` runs (core AGENTS.md, "From packages"), on core's
-libraries.
+libraries. `anfs tool` and `anfs callback list` are the kernel's anfs/tool (`stm install
+anfs/tool`, with the anfs-tool skill).
 
 | Command | What |
 | --- | --- |
-| `anfs tool new <name>` | a new tool to the standard (core's `lib/anfs/tool.sh`, its `tool/template`) |
-| `anfs tool check <package>...` | the standard's mechanical rules: CHECK STATUS DETAIL (the anfs-tool skill has the rest) |
-| `anfs callback list` | who listens to which tool's callbacks (core's `lib/anfs/callbacks.sh`) |
 | `anfs hook status\|install\|uninstall [repo...]` | core's git hook runner wired into a repo through its own `core.hooksPath`, never the global one; a repo is a source's id (`anfs/kernel`), a label one organisation alone has, or a path; `ANFS_HOOKS_REPOS` (in `anfs.local.env`) the repos it wires when none is named; a repo with a hooksPath of its own is left alone, one on a runner no longer there (status: missing; core moved) is moved |
 
 Jobs (one piece of work in its own git worktrees) are agm's: `agm work`, core's

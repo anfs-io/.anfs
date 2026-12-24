@@ -1,15 +1,11 @@
-version: 0.11.0
+version: 0.12.0
 author: rjayroach
-description: "For building the toolkit: anfs tool, callback and hook"
+description: "For building the toolkit: anfs hook"
 # A developer's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
-# and a consumer never does, so a consumer's anfs -h stays short. Each command is an anfs-<name>
-# in ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"): anfs tool
-# (new, check: core's lib/anfs/tool.sh), anfs callback list (core's callbacks.sh), anfs hook
-# (core's git hook runner wired into repos; the runner's pieces stay anfs/core's).
-# bats runs the toolkit's tests (moved from anfs/node's mise toml: anfs-k61py, anfs needs no mise)
-brew:
-  macos: [bats-core]
-  linux: [bats-core]
+# and a consumer never does, so a consumer's anfs -h stays short: anfs hook, an anfs-<name> in
+# ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"), core's git hook
+# runner wired into repos (the runner's pieces stay anfs/core's). anfs tool, anfs callback and bats
+# are the kernel's anfs/tool now (anfs-fzo46).
 meta:
   # its layer (anfs-k61py; ppm validate checks it against what it depends on)
   layer: agents-extensions

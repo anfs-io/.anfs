@@ -9,10 +9,10 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 
 ## Layout
 
-- `packages/dev/` — the developer package (anfs-x11ls): `anfs tool` (new, check), `anfs callback list`
-  and `anfs hook` (anfs-<name> commands on core's libraries: tool.sh, callbacks.sh, git-hooks; the
-  git hooks themselves are core's: core AGENTS.md, "Git hooks"; `packages/dev/README.md`). Its `tests/` hold
-  its bats suites (`bats packages/dev/tests </dev/null`).
+- `packages/dev/` — what is left of the developer package (anfs-x11ls; retired by anfs-fzo46):
+  `anfs hook` (an anfs-<name> command on core's git-hooks; the git hooks themselves are core's:
+  core AGENTS.md, "Git hooks"; `packages/dev/README.md`), its test `packages/dev/tests/hooks.bats`.
+  `anfs tool` and `anfs callback list` are the kernel's anfs/tool.
 - `tests/` — the organisation's end to end, what tests the toolkit's install across sources (no
   package's): the round trips, the `harness`, `roundtrip`, `roundtrip-macos`,
   `roundtrip-sources` and the `fixtures/acme` org; and `lifecycle`, the onboard, implode and
