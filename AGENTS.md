@@ -9,10 +9,9 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 
 ## Layout
 
-- `packages/dev/` — what is left of the developer package (anfs-x11ls; retired by anfs-fzo46):
-  `anfs hook` (an anfs-<name> command on core's git-hooks; the git hooks themselves are core's:
-  core AGENTS.md, "Git hooks"; `packages/dev/README.md`), its test `packages/dev/tests/hooks.bats`.
-  `anfs tool` and `anfs callback list` are the kernel's anfs/tool.
+- No packages: the developer package anfs/dev was retired (anfs-fzo46). `anfs tool` and `anfs
+  callback list` are the kernel's anfs/tool; `anfs hook` became `anfs source update`'s wiring
+  (core AGENTS.md, "Git hooks"), its tests the kernel's `packages/core/tests/hooks.bats`.
 - `tests/` — the organisation's end to end, what tests the toolkit's install across sources (no
   package's): the round trips, the `harness`, `roundtrip`, `roundtrip-macos`,
   `roundtrip-sources` and the `fixtures/acme` org; and `lifecycle`, the onboard, implode and
@@ -31,8 +30,8 @@ Moved from core (core 1066363) in plan `dev-source/01-move`.
 ## Git Hooks
 
 The git hooks are core's since anfs-s1gc3 (core AGENTS.md, "Git hooks"): a runner,
-`~/.local/lib/anfs/git-hooks`, that a repo points its own `core.hooksPath` at (`anfs hook
-install <repo>`, this source's anfs/dev), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
+`~/.local/lib/anfs-git-hooks`, that a repo points its own `core.hooksPath` at (`anfs source
+update` sets every source's), and each package's piece, `~/.local/lib/anfs.d/<package>/hooks/`.
 What this package's hooks did is there now:
 
 - the bands and the layering check: anfs/core's pre-commit piece; a package's manifest: `ppm git
