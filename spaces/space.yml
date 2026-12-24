@@ -28,7 +28,7 @@ skills:
       - grill-with-docs
       - grilling
   # the words: settled as you design, each in its audience's glossary (kernel docs/concepts/
-  # glossary.md for consumers, the docs store's GLOSSARY.md for builders); dsm lint checks both
+  # glossary.md for consumers, the docs store's GLOSSARY.md for developers); dsm lint checks both
   - anfs/domain-modeling
   # writing an anfs tool: anfs tool new, anfs tool check, the rules that need judgement (core's)
   - anfs/anfs-tool

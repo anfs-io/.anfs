@@ -1,7 +1,7 @@
 # dev — working on the toolkit
 
 Install this package when you are building the toolkit rather than using it: a consumer's
-machine has none of it, so its `anfs -h` stays short (anfs-x11ls). It adds the builder's commands,
+machine has none of it, so its `anfs -h` stays short (anfs-x11ls). It adds the developer's commands,
 each an `anfs-<name>` that `anfs <name>` runs (core AGENTS.md, "From packages"), on core's
 libraries.
 

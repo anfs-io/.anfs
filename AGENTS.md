@@ -9,7 +9,7 @@ organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `k
 
 ## Layout
 
-- `packages/dev/` — the builder package (anfs-x11ls): `anfs tool` (new, check), `anfs callback list`
+- `packages/dev/` — the developer package (anfs-x11ls): `anfs tool` (new, check), `anfs callback list`
   and `anfs hook` (anfs-<name> commands on core's libraries: tool.sh, callbacks.sh, git-hooks; the
   git hooks themselves are core's: core AGENTS.md, "Git hooks"; `packages/dev/README.md`). Its `tests/` hold
   its bats suites (`bats packages/dev/tests </dev/null`).

@@ -1,7 +1,7 @@
 version: 0.11.0
 author: rjayroach
 description: "For building the toolkit: anfs tool, callback and hook"
-# A builder's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
+# A developer's machine's (anfs-x11ls): what someone writing tools, packages and anfs itself uses
 # and a consumer never does, so a consumer's anfs -h stays short. Each command is an anfs-<name>
 # in ~/.local/bin that anfs runs for `anfs <name>` (core AGENTS.md, "From packages"): anfs tool
 # (new, check: core's lib/anfs/tool.sh), anfs callback list (core's callbacks.sh), anfs hook

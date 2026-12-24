@@ -15,7 +15,7 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   -L <pattern>` and `find -L . -name ...` search into `kernel`, `extensions` and `anfs` too; without
   `-L` they see the clones only.
 - **The words**: use the glossaries' terms, never a word they avoid: consumers' in
-  `kernel/docs/concepts/glossary.md`, builders' in `docs/GLOSSARY.md` (each term in one). A new or
+  `kernel/docs/concepts/glossary.md`, developers' in `docs/GLOSSARY.md` (each term in one). A new or
   changed term goes through the `domain-modeling` skill, settled by the person.
 - **Work** happens on a branch, in a job's worktrees (`~/work/<job>`): every repository's
   default branch is guarded (agm's guard: the `agm` skill).
