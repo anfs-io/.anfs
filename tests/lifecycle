@@ -59,7 +59,7 @@ PMM_RUN_ARGS=(${LIFECYCLE_PMM_ARGS:---arch arm64 --cpus 4 --memory 6G --disk 40G
 T_INSTALL="${LIFECYCLE_INSTALL_TIMEOUT:-3600}"   # an install, an implode
 T_STEP="${LIFECYCLE_STEP_TIMEOUT:-900}"          # a guest's first boot, a pull, a copy
 T_CHECK="${LIFECYCLE_CHECK_TIMEOUT:-180}"        # a check
-SSH_CONFIG="${PMM_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/pmm}/ssh_config"
+SSH_CONFIG="${PMM_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/anfs/tools/pmm}/ssh_config"
 LC=/var/tmp/anfs-lifecycle                       # the guest's staging directory
 INSTALL_URL=https://raw.githubusercontent.com/anfs-io/system/refs/heads/main/install.sh
 
@@ -184,7 +184,7 @@ checks() {
   step "$loop" "check: no organisation user, nothing installed as user/*" "$T_CHECK" "$m" '
     r=0; s=$(anfs source list --json); yq -p json -e ".[] | select(.source == \"user/anfs\")" <<<"$s" >/dev/null 2>&1 && { echo "a source user/anfs"; r=1; }
     [ ! -e ~/.local/share/anfs/sources/user ] || { echo "sources/user"; r=1; }
-    [ ! -e ~/.local/state/ppm/installed/user ] || { ls ~/.local/state/ppm/installed/user; r=1; }
+    [ ! -e ~/.local/state/anfs/tools/ppm/installed/user ] || { ls ~/.local/state/anfs/tools/ppm/installed/user; r=1; }
     exit $r'
   step "$loop" "check: lc-base installed" "$T_CHECK" "$m" \
     'l=$(stm list); rc=$?; [ $rc = 0 ] && grep -Eq "^lcuser/lc-base[[:space:]]+installed" <<<"$l" && exit 0
