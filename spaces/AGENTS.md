@@ -3,8 +3,9 @@
 `~/spaces/anfs`: the space where anfs itself is worked on, the root space of the organisation anfs.
 Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what is in it.
 
-- **Clones**: `docs` (the space's docs store: `dsm`, the `dsm` and `agm` skills), `runtime`,
-  `events`, `sdk`, `homebrew-tap`, `infra`, `website`. wsm clones them here and never pulls them.
+- **Clones**: `docs` (the space's docs store: `dsm` its records and documents, `wim` its items
+  and units; the `dsm`, `wim` and `agm` skills), `runtime`, `events`, `sdk`, `homebrew-tap`,
+  `infra`, `website`. wsm clones them here and never pulls them.
 - **Sources, linked in** (`source:` entries, anfs-mtsyn): `kernel`, `extensions` and `anfs` (the
   sources `anfs/kernel`, `anfs/extensions` and `anfs/anfs`, this one, `anfs-io/.anfs`) are links to
   `~/.local/share/anfs/sources/anfs/<label>`, the clones the installed tools run from
