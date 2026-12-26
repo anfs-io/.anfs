@@ -13,7 +13,6 @@ repositories:
   - url: git@github.com:anfs-io/sdk
   - url: git@github.com:anfs-io/homebrew-tap
   - url: git@github.com:anfs-io/infra
-  - url: git@github.com:anfs-io/website
   - {source: anfs/kernel}
   - {source: anfs/extensions}
   - {source: anfs, path: anfs}

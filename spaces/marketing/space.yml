@@ -2,6 +2,7 @@
 id: hw276xomqt                 # this space's id: never change it (wsm id; the event log is filed by it)
 repositories:
   - url: git@github.com:anfs-io/ans
+  - url: git@github.com:anfs-io/website
 #  - url: git@github.com:you/thing
 #    path: repos/thing     # optional: git's name for it
 #links:                    # links out of the tree (each of this space's own files is linked on its own)
