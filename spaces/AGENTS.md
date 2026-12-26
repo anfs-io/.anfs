@@ -20,6 +20,11 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   changed term goes through the `domain-modeling` skill, settled by the person.
 - **Work** happens on a branch, in a job's worktrees (`~/.local/share/anfs/jobs/<job>`): every repository's
   default branch is guarded (agm's guard: the `agm` skill).
+- **Never choose a directory** (anfs-61j5z Q7): where every activity's files go is the paths
+  register's (`anfs path list`). A job's worktrees are `agm job path <job> [repo]`, what it throws
+  away `agm job path <job> scratch -p`, a test VM's pmm project `$(agm job path <job> vms -p)/<name>`
+  (never `gui: window`: `vnc` at most); anything else `anfs path show <activity>`. No `~/work/`,
+  `~/scratch/` or a directory of an agent's own naming.
 - **What a person uses ships as the command, then its ui** (the person, 2026-12-22): build the
   feature in the CLI first (the tool's commands, tested), then the ui plugin on top of it, which
   only calls the CLI through RPC (read and write methods with their grants), never its own logic.
