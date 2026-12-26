@@ -1,11 +1,12 @@
-# The anfs space
+# The anfs/technical space
 
-`~/spaces/anfs`: the space where anfs itself is worked on, the root space of the organisation anfs.
+`~/.local/share/anfs/spaces/anfs/technical`: the space where anfs itself is worked on, in the
+organisation anfs (its root space `anfs` above it; `anfs/marketing` beside it).
 Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what is in it.
 
 - **Clones**: `docs` (the space's docs store: `dsm` its records and documents, `wim` its items
   and units; the `dsm`, `wim` and `agm` skills), `runtime`, `events`, `sdk`, `homebrew-tap`,
-  `infra`, `website`. wsm clones them here and never pulls them.
+  `infra` (`website` is anfs/marketing's). wsm clones them here and never pulls them.
 - **Sources, linked in** (`source:` entries, anfs-mtsyn): `kernel`, `extensions` and `anfs` (the
   sources `anfs/kernel`, `anfs/extensions` and `anfs/anfs`, this one, `anfs-io/.anfs`) are links to
   `~/.local/share/anfs/sources/anfs/<label>`, the clones the installed tools run from
@@ -31,7 +32,7 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
   The person then tests it end to end in the ui. Most end-user features follow this (psm search
   and install, anfs-bk802; organising spaces, anfs-veglg).
 - **A bug report** (a message to this space's coordinator: `agm message ls`, sent with `agm
-  message send --to anfs --kind report`; anfs-tu6kr, anfs-iwpr3) is the coordinator's: the `bug-fix` skill (anfs-k3ehi). A fix's suite is its repo's: the kernel's
+  message send --to anfs/technical --kind report`; anfs-tu6kr, anfs-iwpr3) is the coordinator's: the `bug-fix` skill (anfs-k3ehi). A fix's suite is its repo's: the kernel's
   AGENTS.md, Testing ("A fix's suite"); the extensions' and anfs/anfs's, the package's own
   `bats packages/<name>/tests </dev/null`. Work the coordinator briefs is merged by
   its agents (`git merge --ff-only`) under the person's standing go; a run's landing (`agm job
