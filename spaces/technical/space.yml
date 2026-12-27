@@ -93,12 +93,15 @@ agm:
   # local services through pcm, never in a file: grafana is Grafana's (mcp-grafana --disable-write,
   # a Viewer's token: traces, logs, metrics, alert rules), glitchtip is GlitchTip's own (a read-only
   # API token in the header its helper prints). A dispatched run gets neither.
-  mcp:
-    - name: grafana
-      command: [bash, -c, 'exec "$(pcm path telemetry)/mcp-grafana"']
-    - name: glitchtip
-      url: http://localhost:8000/mcp
-      headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
+  # Off for now (anfs-384f5, the person 2026-12-28): a session's reconnect ran pcm bind, which
+  # started glitchtip, postgres and valkey again while planet moved their data. To turn them back on,
+  # uncomment these and run wsm mcp apply.
+  mcp: []
+  #   - name: grafana
+  #     command: [bash, -c, 'exec "$(pcm path telemetry)/mcp-grafana"']
+  #   - name: glitchtip
+  #     url: http://localhost:8000/mcp
+  #     headers: [bash, -c, 'exec "$(pcm path glitchtip)/mcp-headers" project=anfs-ui org=anfs']
 
 # anfsd: what an event starts, who approves landing it, what a dispatched run may reach
 anfsd:
