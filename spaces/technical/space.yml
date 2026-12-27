@@ -109,6 +109,12 @@ anfsd:
   # says who answers each step, and is in force only once the person accepts it at a terminal
   # (anfsd keeps the accepted one); all person here, which is also what a space first seen gets.
   approvals: {merge: person, install: person, push: person}
+  # What tells the person (the kernel guide dashboard-app.md, "Which events notify you"; anfs-mhofg Q1):
+  # a message for this space's coordinator or for the person, and an approval waiting on them, through
+  # anfs notify (this Mac's own notification, and Web Push to each browser that asked for it)
+  routes:
+    - {on: message.sent, notify: person}
+    - {on: approval.requested, notify: person}
   access:
     - {path: ~/.local/share/anfs/sources, mode: read}
   # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
