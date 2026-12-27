@@ -1,6 +1,6 @@
 # The anfs/technical space
 
-`~/.local/share/anfs/spaces/anfs/technical`: the space where anfs itself is worked on, in the
+`~/.local/share/anfs/organizations/anfs/spaces/technical`: the space where anfs itself is worked on, in the
 organisation anfs (its root space `anfs` above it; `anfs/marketing` beside it).
 Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what is in it.
 
@@ -19,7 +19,7 @@ Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what 
 - **The words**: use the glossaries' terms, never a word they avoid: consumers' in
   `kernel/docs/concepts/glossary.md`, developers' in `docs/GLOSSARY.md` (each term in one). A new or
   changed term goes through the `domain-modeling` skill, settled by the person.
-- **Work** happens on a branch, in a job's worktrees (`~/.local/share/anfs/jobs/<job>`): every repository's
+- **Work** happens on a branch, in a job's worktrees (`~/.local/share/anfs/organizations/anfs/jobs/<job>`): every repository's
   default branch is guarded (agm's guard: the `agm` skill).
 - **Never choose a directory** (anfs-61j5z Q7): where every activity's files go is the paths
   register's (`anfs path list`). A job's worktrees are `agm job path <job> [repo]`, what it throws
