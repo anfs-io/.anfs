@@ -9,7 +9,7 @@ image: anfs-test-macos
 # the base leaves ~9G free of 41G, too little for the Xcode Command Line Tools install.sh's Homebrew
 # installs (PackageKit: "not enough space"); macOS 27 grows its APFS container to the disk itself
 disk: 80G
-volumes: ["${ANFS_SOURCES_HOME}/*:/src:ro"]    # each organisation's sources, as /src/<org>/<name> in the guest
+volumes: ["${ANFS_DATA_SOURCES_HOME}/*:/src:ro"]    # each organisation's sources, as /src/<org>/<name> in the guest
 # The box's first boot (pmm applies it over ssh: macOS has no cloud-init; pmm help user-data), the
 # same contract as the Linux boxes (containers/anfs-test-*). pmm shell logs in as owner, the first.
 user_data:

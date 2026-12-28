@@ -59,7 +59,7 @@ PMM_RUN_ARGS=(${LIFECYCLE_PMM_ARGS:---arch arm64 --cpus 4 --memory 6G --disk 40G
 T_INSTALL="${LIFECYCLE_INSTALL_TIMEOUT:-3600}"   # an install, an implode
 T_STEP="${LIFECYCLE_STEP_TIMEOUT:-900}"          # a guest's first boot, a pull, a copy
 T_CHECK="${LIFECYCLE_CHECK_TIMEOUT:-180}"        # a check
-SSH_CONFIG="${PMM_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/anfs/tools/pmm}/ssh_config"
+SSH_CONFIG="${ANFS_PMM_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/anfs/tools/pmm}/ssh_config"
 LC=/var/tmp/anfs-lifecycle                       # the guest's staging directory
 INSTALL_URL=https://raw.githubusercontent.com/anfs-io/system/refs/heads/main/install.sh
 
@@ -89,7 +89,7 @@ export PATH="$HOME/.local/bin:$PATH"
 for b in /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
   if [ -x "$b" ]; then eval "$("$b" shellenv)"; break; fi
 done
-export DEBIAN_FRONTEND=noninteractive NONINTERACTIVE=1 PMM_INSTALL=validate
+export DEBIAN_FRONTEND=noninteractive NONINTERACTIVE=1 ANFS_PMM_INSTALL=validate
 LC='"$LC"'; USRC_DIR=$LC/lcuser.git; USRC=file://$USRC_DIR
 '
 

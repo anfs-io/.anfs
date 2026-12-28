@@ -24,7 +24,7 @@ password is `owner` (the sudo prompt is part of what is tested), pmm's login (`p
 the image's key; **`other`**, who is not an admin (password `other`, no key); sudo's relaxed
 timestamp (`/etc/sudoers.d/ppm-vm`); `/etc/gitconfig`; and **`/src`**, a link
 (`/etc/synthetic.conf`, realized by `apfs.util -t`) to where tart mounts volumes, the host's
-sources read-only (`volumes: ["${ANFS_SOURCES_HOME}/*:/src:ro"]`, each organisation at
+sources read-only (`volumes: ["${ANFS_DATA_SOURCES_HOME}/*:/src:ro"]`, each organisation at
 `/src/<org>`: `/src/anfs/kernel`).
 
 ## A screen

@@ -109,7 +109,7 @@ before=$(snapshot_home)
 
 # In the box: brew and ~/.local/bin on PATH, the way a login shell has them
 box() {
-  $H exec "$distro" -- bash -c '[ -x /home/linuxbrew/.linuxbrew/bin/brew ] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export PATH="$HOME/.local/bin:$PATH"; export PMM_INSTALL=validate; '"$1"
+  $H exec "$distro" -- bash -c '[ -x /home/linuxbrew/.linuxbrew/bin/brew ] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export PATH="$HOME/.local/bin:$PATH"; export ANFS_PMM_INSTALL=validate; '"$1"
 }
 
 echo "== install.sh --sources /src (the kernel and the extensions from the mounted trees)"

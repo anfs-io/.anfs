@@ -89,7 +89,7 @@ echo owner | sudo -S -p '' -v 2>/dev/null
 export SUDO_ASKPASS=/tmp/askpass
 [ -x /opt/homebrew/bin/brew ] && eval "\$(/opt/homebrew/bin/brew shellenv)"
 export PATH="\$HOME/.local/bin:\$PATH"
-export PMM_INSTALL=validate
+export ANFS_PMM_INSTALL=validate
 $1
 GUEST
 }
