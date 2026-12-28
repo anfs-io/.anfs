@@ -114,9 +114,12 @@ anfsd:
   approvals: {merge: person, install: person, push: person}
   # What tells the person (the kernel guide dashboard-app.md, "Which events notify you"; anfs-mhofg Q1):
   # a message for this space's coordinator or for the person, and an approval waiting on them, through
-  # anfs notify (this Mac's own notification, and Web Push to each browser that asked for it)
+  # anfs notify (this Mac's own notification, and Web Push to each browser that asked for it).
+  # message.sent is told for its kinds note and report only: an ask (kind approval) is told once,
+  # as its approval.requested (anfs-1e99h Q10). on:'s data: is a glob each, hence two routes.
   routes:
-    - {on: message.sent, notify: person}
+    - {on: {type: message.sent, data: {kind: note}}, notify: person}
+    - {on: {type: message.sent, data: {kind: report}}, notify: person}
     - {on: approval.requested, notify: person}
   access:
     - {path: ~/.local/share/anfs/sources, mode: read}
