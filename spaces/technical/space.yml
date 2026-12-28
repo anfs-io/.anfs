@@ -1,5 +1,5 @@
 id: tkj76y3nfx
-# docs is the space's docs store (dsm's items and documents, anfs-49apq: stores: below);
+# docs is the space's document store (dsm's items and documents, anfs-49apq: stores: below);
 # runtime is in its tree, guarded; events is read by its reports, never guarded (guard.except).
 # anfs/kernel, anfs/extensions and anfs/anfs (this repo, anfs-io/.anfs, the organisation's default
 # source, given as anfs) are anfs sources: their clones stay at ~/.local/share/anfs/sources/anfs/
@@ -28,7 +28,7 @@ psm:
         - grill-with-docs
         - grilling
     # the words: settled as you design, each in its audience's glossary (kernel docs/concepts/
-    # glossary.md for consumers, the docs store's GLOSSARY.md for developers); dsm validate checks both
+    # glossary.md for consumers, the document store's GLOSSARY.md for developers); dsm validate checks both
     - anfs/domain-modeling
     # writing an anfs tool: anfs tool new, anfs tool validate, the rules that need judgement (core's)
     - anfs/anfs-tool
@@ -63,7 +63,7 @@ psm:
       skills:
         - sharp-edges
 
-# dsm: the space's docs store, its register, the notices it takes
+# dsm: the space's document store, its register, the notices it takes
 dsm:
   stores:
     docs: docs
@@ -77,13 +77,13 @@ agm:
   # show anfs). The hooks are in the user scope, ~/.claude/settings.json, the same for every space
   # (anfs/claude's install writes them; anything else there stays); `wsm install` records this
   # space's policy. Dispatched runs never coordinate: they load no settings file. A second standing
-  # duty is a subspace with its own coordinator (the maintainer that was here, anfs-5biq8).
+  # duty is a child space with its own coordinator (the maintainer that was here, anfs-5biq8).
   coordinator: {harness: claude}
   hooks:
     before-edit:
       guard:
         level: block
-        # this space's own repositories only, by name: a subspace states its own (anfs/marketing's
+        # this space's own repositories only, by name: a child space states its own (anfs/marketing's
         # ans is in its space.yml; anfs-r43pk)
         except:
           - events

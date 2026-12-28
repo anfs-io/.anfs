@@ -4,7 +4,7 @@
 organisation anfs (its root space `anfs` above it; `anfs/marketing` beside it).
 Its `space.yml` (this directory's, in the anfs source, anfs-io/.anfs) says what is in it.
 
-- **Clones**: `docs` (the space's docs store: `dsm` its records and documents, `wim` its items
+- **Clones**: `docs` (the space's document store: `dsm` its records and documents, `wim` its items
   and units; the `dsm`, `wim` and `agm` skills), `runtime`, `events`, `sdk`, `homebrew-tap`,
   `infra` (`website` is anfs/marketing's). wsm clones them here and never pulls them.
 - **Sources, linked in** (`source:` entries, anfs-mtsyn): `kernel`, `extensions` and `anfs` (the
