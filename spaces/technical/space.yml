@@ -124,12 +124,12 @@ anfsd:
   access:
     - {path: ~/.local/share/anfs/sources, mode: read}
   # The full suite after a merge (anfs-io/docs notes/dev-speed/post-merge.md): each time the kernel's main
-  # moves (a merge anfsd landed, or anfs source pull pulled commits: source.updated), anfsd runs its
+  # moves (a merge anfsd landed, or anfs source pull pulled commits: source.pulled), anfsd runs its
   # whole suite on main's new commit in a scratch clone with a temp HOME, in the background: --slow
   # takes the slow-tagged tests in, --rerun runs a failing file once more alone, --no-timing leaves the
   # CPU and latency budgets out (load-sensitive in the background). A failure is tests.failed in
   # the space. The extensions have no full-suite runner yet: not here. The key is the source's id,
-  # as source.updated names it.
+  # as source.pulled names it.
   # Off (the person, 2026-12-24, anfs-3x19l): the suite after a merge belongs to the developer
   # package's handler (anfs-d3bd6), not to anfsd.
   #post_merge:
