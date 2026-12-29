@@ -13,6 +13,7 @@ repositories:
   - url: git@github.com:anfs-io/sdk
   - url: git@github.com:anfs-io/homebrew-tap
   - url: git@github.com:anfs-io/infra
+    instances: true          # anfs's operations repository: it holds anfs's instances (anfs-imyze)
   - {source: anfs/kernel}
   - {source: anfs/extensions}
   - {source: anfs, path: anfs}
