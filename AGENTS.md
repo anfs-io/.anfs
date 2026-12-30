@@ -5,7 +5,7 @@ is the reference for the toolkit; this file is about the tooling around it. Ever
 the organisation anfs (the tool's own list names it), so this repo is the source `anfs/anfs`,
 checked out at `~/.local/share/anfs/sources/anfs/anfs`. Its `organization.yml` (at the top) is the
 organisation's declaration: `name: anfs` and its sources, `anfs` (this repo), `kernel`
-(anfs-io/system) and `extensions` (anfs-io/stack).
+(anfs-io/system) and `extensions` (anfs-io/anfs-extensions).
 
 ## Layout
 
