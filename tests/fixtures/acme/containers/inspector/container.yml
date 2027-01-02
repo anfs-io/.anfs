@@ -1,0 +1,4 @@
+version: 0.1.0
+mounts:
+  - set: anfs-sources
+    target: /src

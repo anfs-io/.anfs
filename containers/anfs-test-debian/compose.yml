@@ -7,14 +7,6 @@
 # point (say, Homebrew installed) and go back to it. The same Containerfile builds the standalone
 # round-trip harness's box (tests/harness).
 
-x-pcm:
-  privileges:
-    privileged: "rootless podman runs inside the box, so pcm's own services can be tested in it"
-    devices: "/dev/fuse, which podman's overlay storage inside the box needs"
-  mounts:
-    - set: anfs-sources
-      target: /src
-
 services:
   box:
     build: .

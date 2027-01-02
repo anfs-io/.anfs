@@ -3,11 +3,6 @@
 #
 # pcm service: `pcm up inspector`. No variables, so no .env.schema.
 
-x-pcm:
-  mounts:
-    - set: anfs-sources
-      target: /src
-
 services:
   inspector:
     image: docker.io/library/alpine:3

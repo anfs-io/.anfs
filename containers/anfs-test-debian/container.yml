@@ -1,3 +1,9 @@
 version: 0.1.0
 description: A fresh Debian box for testing anfs installs
 upstream: docker.io/library/debian:trixie
+privileges:
+  privileged: "rootless podman runs inside the box, so pcm's own services can be tested in it"
+  devices: "/dev/fuse, which podman's overlay storage inside the box needs"
+mounts:
+  - set: anfs-sources
+    target: /src
